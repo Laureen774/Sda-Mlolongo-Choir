@@ -32,6 +32,11 @@
   #msg{margin-top:12px;padding:12px;border-radius:8px;display:none;font-size:.95rem}
   .info{background:#dbeafe}.ok{background:#dcfce7}.err{background:#fee2e2}
   .pay{background:#dc2626;color:#fff;text-align:center;border-radius:10px;padding:10px;font-size:.9rem}
+  #rule-table{width:100%;border-collapse:collapse;font: .9rem/1.45 system-ui,sans-serif}
+  #rule-table th{background:#dbeafe;color:#1e3a8a;text-align:left;padding:8px}
+  #rule-table td{border:1px solid #d1d5db;padding:8px;vertical-align:top}
+  #rule-table td:first-child{width:46px;text-align:center;font-weight:bold}
+  #rule-table td:last-child{white-space:pre-wrap}
 </style>
 </head>
 <body>
@@ -85,7 +90,31 @@ All choir members should sit at the designated sitting position in the church.</
 
 <script>
 const rulesBox = document.getElementById('rules');
-fetch('rules.php').then(r => r.json()).then(data => { if (data.rules) rulesBox.textContent = data.rules; }).catch(() => {});
+function renderRules(text){
+  const sections = [];
+  let current = null;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    const heading = line.match(/^(\d+)\.\s*(.+)$/);
+    if (heading) { current = { number: heading[1], title: heading[2], lines: [] }; sections.push(current); }
+    else if (current && line) current.lines.push(line);
+  }
+  if (!sections.length) { rulesBox.textContent = text; return; }
+  const table = document.createElement('table'); table.id = 'rule-table';
+  const head = table.createTHead().insertRow();
+  ['#','Rule','Details'].forEach(label => { const th = document.createElement('th'); th.textContent = label; head.appendChild(th); });
+  const body = table.createTBody();
+  for (const section of sections) {
+    const row = body.insertRow();
+    row.insertCell().textContent = section.number;
+    row.insertCell().textContent = section.title;
+    const details = section.lines;
+    row.insertCell().textContent = details.join('\n');
+  }
+  rulesBox.replaceChildren(table);
+}
+renderRules(rulesBox.textContent);
+fetch('rules.php').then(r => r.json()).then(data => { if (data.rules) renderRules(data.rules); }).catch(() => {});
 const f = document.getElementById('f'), btn = document.getElementById('btn'), msg = document.getElementById('msg');
 function show(text, cls){ msg.className = cls; msg.textContent = text; msg.style.display = 'block'; }
 
