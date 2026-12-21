@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Church Choir Application | SDA Mlolongo Central</title>
+<style>
+  :root{--blue:#1e3a8a;--bg:#f1f5f9;--ink:#1f2937}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,'Times New Roman',serif;line-height:1.5}
+  .wrap{max-width:720px;margin:0 auto;padding:16px}
+  header{text-align:center;border-bottom:3px solid var(--blue);padding-bottom:10px}
+  header h1{margin:0;color:var(--blue);font-size:1.3rem;letter-spacing:.5px}
+  header p{margin:4px 0 0;font-size:.9rem}
+  .title{background:var(--blue);color:#fff;text-align:center;border-radius:20px;padding:8px;margin:14px 0;font-weight:bold;letter-spacing:1px}
+  section{background:#fff;border-radius:10px;padding:14px 16px;margin-bottom:14px;box-shadow:0 1px 3px #0001}
+  h2{margin:0 0 6px;font-size:1.05rem;color:var(--blue)}
+  ul{margin:4px 0 0;padding-left:20px}
+  table{width:100%;border-collapse:collapse;font-size:.88rem}
+  th{background:#dbeafe;text-align:left;padding:6px}
+  td{border-top:1px solid #e5e7eb;padding:5px 6px;vertical-align:top}
+  details summary{cursor:pointer;color:var(--blue);font-weight:bold}
+  label{display:block;font-weight:bold;margin:12px 0 4px;font-size:.95rem}
+  input[type=text],input[type=tel],select{width:100%;padding:11px;border:1px solid #9ca3af;border-radius:8px;font-size:1rem;font-family:inherit}
+  .check{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-weight:normal;font-style:italic}
+  .check input{margin-top:5px;transform:scale(1.2)}
+  button{width:100%;margin-top:16px;padding:13px;border:0;border-radius:8px;background:#16a34a;color:#fff;font-size:1.05rem;font-weight:bold;cursor:pointer}
+  button:disabled{background:#9ca3af}
+  #sig{width:100%;height:160px;border:1px dashed #6b7280;border-radius:8px;background:#fff;touch-action:none;display:block}
+  .clear{width:auto;margin-top:6px;padding:6px 14px;background:#6b7280;font-size:.85rem}
+  .hp{position:absolute;left:-9999px}
+  #msg{margin-top:12px;padding:12px;border-radius:8px;display:none;font-size:.95rem}
+  .info{background:#dbeafe}.ok{background:#dcfce7}.err{background:#fee2e2}
+  .pay{background:#dc2626;color:#fff;text-align:center;border-radius:10px;padding:10px;font-size:.9rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>SEVENTH-DAY ADVENTIST CHURCH</h1>
+    <p><b>MLOLONGO CENTRAL</b> · P.O. BOX 77 - 00519 MLOLONGO</p>
+  </header>
+  <div class="title">CHURCH CHOIR APPLICATION FORM</div>
+
+  <section><h2>Choir Rules</h2><div id="rules">Loading rules...</div></section>
+
+  <section>
+    <h2>Apply</h2>
+    <form id="f" novalidate>
+      <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off">
+      <label for="name">Full name</label>
+      <input type="text" id="name" name="name" autocomplete="name" required>
+      <label for="phone">M-Pesa phone number</label>
+      <input type="tel" id="phone" name="phone" placeholder="0712 345 678" autocomplete="tel" required>
+      <label for="voice">Voice</label>
+      <select id="voice" name="voice" required>
+        <option value="">Select your voice part</option>
+        <option>Soprano</option><option>Alto</option><option>Tenor</option><option>Bass</option>
+      </select>
+      <label class="check"><input type="checkbox" name="agree" value="1">
+        <span>Commitment statement: I agree to abide by the choir rules and uphold the values of the church.</span></label>
+      <label>Signature <span style="font-weight:normal;font-size:.85rem">(draw with your finger or mouse)</span></label>
+      <canvas id="sig"></canvas>
+      <button type="button" class="clear" id="clr">Clear signature</button>
+      <button id="btn" type="submit">Apply &amp; pay with M-Pesa</button>
+      <div id="msg"></div>
+    </form>
+  </section>
+
+<script>
+const rulesBox = document.getElementById('rules');
+fetch('rules.php').then(r => r.json()).then(data => { rulesBox.textContent = data.rules; rulesBox.style.whiteSpace = 'pre-wrap'; }).catch(() => { rulesBox.textContent = 'Rules are temporarily unavailable. Please refresh the page.'; });
+const f = document.getElementById('f'), btn = document.getElementById('btn'), msg = document.getElementById('msg');
+function show(text, cls){ msg.className = cls; msg.textContent = text; msg.style.display = 'block'; }
+
+f.addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!signed) { show('Please sign in the signature box.', 'err'); return; }
+  btn.disabled = true; show('Sending M-Pesa prompt…', 'info');
+  const fd = new FormData(f); fd.append('signature', cv.toDataURL('image/png'));
+  try {
+    const r = await fetch('submit.php', { method: 'POST', body: fd });
+    const j = await r.json();
+    if (!j.ok) { show(j.message || 'Something went wrong.', 'err'); btn.disabled = false; return; }
+    show('Check your phone and enter your M-Pesa PIN…', 'info');
+    poll(j.token);
+  } catch (err) {
+    show('Network problem. Please try again.', 'err'); btn.disabled = false;
+  }
+});
+
+const cv = document.getElementById('sig'), ctx = cv.getContext('2d');
+let drawing = false, signed = false;
+function fit(){
+  const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+  cv.width = r.width * d; cv.height = r.height * d; ctx.scale(d, d);
+  ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#111'; signed = false;
+}
+fit();
+const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+cv.addEventListener('pointerdown', e => { drawing = true; cv.setPointerCapture(e.pointerId); const [x,y] = pos(e); ctx.beginPath(); ctx.moveTo(x,y); });
+cv.addEventListener('pointermove', e => { if (!drawing) return; const [x,y] = pos(e); ctx.lineTo(x,y); ctx.stroke(); signed = true; });
+['pointerup','pointercancel'].forEach(t => cv.addEventListener(t, () => drawing = false));
+document.getElementById('clr').onclick = fit;
+
+function poll(token, tries = 0){
+  if (tries > 40) { show('We have not received payment yet. If you paid, the church will confirm it. Otherwise press the button to retry.', 'err'); btn.disabled = false; return; }
+  setTimeout(async () => {
+    try {
+      const j = await (await fetch('status.php?t=' + token)).json();
+      if (j.status === 'paid') {
+        show('Payment received. Receipt ' + j.receipt + '. Your application is complete. God bless you!', 'ok');
+        btn.style.display = 'none'; return;
+      }
+      if (j.status === 'failed') { show('Payment was cancelled or failed. Press the button to try again.', 'err'); btn.disabled = false; return; }
+    } catch (e) {}
+    poll(token, tries + 1);
+  }, 3000);
+}
+</script>
+</body>
+</html>
