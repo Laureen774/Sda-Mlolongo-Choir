@@ -1,27 +1,180 @@
 <?php
-function db(): PDO {
-    static $pdo;
-    if (!$pdo) {
-        if (!is_dir(__DIR__ . '/data')) mkdir(__DIR__ . '/data', 0775, true);
-        $pdo = new PDO('sqlite:' . __DIR__ . '/data/choir.db');
-        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-        $pdo->exec("CREATE TABLE IF NOT EXISTS applicants (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            submission_id TEXT UNIQUE,
-            name TEXT, phone TEXT, voice TEXT, raw TEXT,
-            status TEXT DEFAULT 'pending',
-            checkout_id TEXT, receipt TEXT, amount REAL,
-            last_push INTEGER DEFAULT 0,
-            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-            paid_at TEXT
-        )");
-        $have = array_column($pdo->query('PRAGMA table_info(applicants)')->fetchAll(PDO::FETCH_ASSOC), 'name');
-        foreach (['signature','elder_name','elder_date','director_name','director_date'] as $c)
-            if (!in_array($c, $have)) $pdo->exec("ALTER TABLE applicants ADD COLUMN $c TEXT");
-        $pdo->exec("CREATE TABLE IF NOT EXISTS choir_rules (id INTEGER PRIMARY KEY CHECK (id=1), content TEXT NOT NULL)");
-        $defaultRules = "1. Time Keeping\nEach choir member is required to attend all choir practices and meetings at the right time.\n\nLateness: members are expected to arrive on time for all practices and meetings.\nAbsentism: repeated absences may require a meeting with the disciplinary committee for guidance and resolution.\nMeetings: Sundays 4:00 PM - 6:00 PM; Thursday 6:00 PM - 8:00 PM (on certain occasions).\n\n2. Choir Uniform\nAll church choir members are required to be modest in dressing and appearance.\nYear 2025 uniforms:\nLadies: Parliament Blue skirt and baby pink blouse; Navy blue dress (yellow or purple belt and flower); Hot pink dress and blue shoes; White T-shirt; Hot pink dress; Green dress; Grey dress; Black skirt and white blouse; Mustard yellow.\nMen: Navy blue suit (white shirt and yellow tie, or light purple shirt and striped purple tie); Navy blue suit with white shirt and yellow tie; White T-shirt; Parliament Blue suit with grey shirt and pink tie; Grey trousers; Navy blue trousers; Black trouser and white shirt; Green suit.\nAll choir members are encouraged to have all uniforms.\n\n3. Order in the Church\nOrder and respect are to be always maintained during choir practices.\nAll choir members should sit at the designated sitting position in the church.";
-        $st = $pdo->prepare('INSERT OR IGNORE INTO choir_rules (id, content) VALUES (1, ?)');
-        $st->execute([$defaultRules]);
+
+/** Minimal Turso/libSQL HTTP client with the subset of PDO used by this app. */
+final class TursoDatabase {
+    private string $endpoint;
+    private string $token;
+    private string $lastInsertId = '0';
+
+    public function __construct(string $url, string $token) {
+        $url = preg_replace('/^libsql:/i', 'https:', trim($url));
+        if (!filter_var($url, FILTER_VALIDATE_URL) || !str_starts_with($url, 'https://')) {
+            throw new RuntimeException('TURSO_DATABASE_URL must be a valid libsql:// or https:// URL.');
+        }
+        $this->endpoint = rtrim($url, '/') . '/v2/pipeline';
+        $this->token = $token;
     }
-    return $pdo;
+
+    public function prepare(string $sql): TursoStatement { return new TursoStatement($this, $sql); }
+
+    public function query(string $sql): TursoStatement {
+        $statement = $this->prepare($sql);
+        $statement->execute();
+        return $statement;
+    }
+
+    public function exec(string $sql): int {
+        $statement = $this->query($sql);
+        return $statement->rowCount();
+    }
+
+    public function lastInsertId(): string { return $this->lastInsertId; }
+
+    /** @return array{rows: array<int, array<string, mixed>>, affected: int} */
+    public function execute(string $sql, array $params = []): array {
+        $stmt = ['sql' => $sql];
+        if ($params) {
+            $stmt['args'] = array_map([$this, 'encodeValue'], array_values($params));
+        }
+        $payload = [
+            'baton' => null,
+            'requests' => [
+                ['type' => 'execute', 'stmt' => $stmt],
+                ['type' => 'close'],
+            ],
+        ];
+        $ch = curl_init($this->endpoint);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_POST => true,
+            CURLOPT_TIMEOUT => 25,
+            CURLOPT_HTTPHEADER => [
+                'Authorization: Bearer ' . $this->token,
+                'Content-Type: application/json',
+            ],
+            CURLOPT_POSTFIELDS => json_encode($payload, JSON_THROW_ON_ERROR),
+        ]);
+        $body = curl_exec($ch);
+        $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $curlError = curl_error($ch);
+        curl_close($ch);
+
+        if ($body === false || $httpCode < 200 || $httpCode >= 300) {
+            throw new RuntimeException('Turso request failed' . ($curlError ? ': ' . $curlError : " (HTTP $httpCode)"));
+        }
+        $response = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
+        $result = $response['results'][0] ?? null;
+        if (($result['type'] ?? '') === 'error') {
+            throw new RuntimeException('Turso SQL error: ' . ($result['error']['message'] ?? 'unknown error'));
+        }
+        $data = $result['response']['result'] ?? [];
+        $columns = array_column($data['cols'] ?? [], 'name');
+        $rows = [];
+        foreach (($data['rows'] ?? []) as $row) {
+            $record = [];
+            foreach ($columns as $index => $name) {
+                $record[$name] = $this->decodeValue($row[$index] ?? null);
+            }
+            $rows[] = $record;
+        }
+        $this->lastInsertId = (string)($data['last_insert_rowid'] ?? $this->lastInsertId);
+        return ['rows' => $rows, 'affected' => (int)($data['affected_row_count'] ?? 0)];
+    }
+
+    private function encodeValue(mixed $value): array {
+        if ($value === null) return ['type' => 'null'];
+        if (is_bool($value)) return ['type' => 'integer', 'value' => $value ? '1' : '0'];
+        if (is_int($value)) return ['type' => 'integer', 'value' => (string)$value];
+        if (is_float($value)) return ['type' => 'float', 'value' => $value];
+        return ['type' => 'text', 'value' => (string)$value];
+    }
+
+    private function decodeValue(?array $value): mixed {
+        if ($value === null || ($value['type'] ?? '') === 'null') return null;
+        return match ($value['type'] ?? '') {
+            'integer' => (int)$value['value'],
+            'float' => (float)$value['value'],
+            'text' => (string)$value['value'],
+            'blob' => base64_decode((string)$value['base64'], true) ?: '',
+            default => null,
+        };
+    }
+}
+
+final class TursoStatement {
+    private array $rows = [];
+    private int $cursor = 0;
+    private int $affected = 0;
+
+    public function __construct(private TursoDatabase $db, private string $sql) {}
+
+    public function execute(?array $params = null): bool {
+        $result = $this->db->execute($this->sql, $params ?? []);
+        $this->rows = $result['rows'];
+        $this->affected = $result['affected'];
+        $this->cursor = 0;
+        return true;
+    }
+
+    public function fetch(int $mode = PDO::FETCH_ASSOC): array|false {
+        if (!isset($this->rows[$this->cursor])) return false;
+        return $this->rows[$this->cursor++];
+    }
+
+    public function fetchAll(int $mode = PDO::FETCH_ASSOC): array {
+        $rows = array_slice($this->rows, $this->cursor);
+        $this->cursor = count($this->rows);
+        return $rows;
+    }
+
+    public function fetchColumn(int $column = 0): mixed {
+        $row = $this->fetch();
+        if ($row === false) return false;
+        $values = array_values($row);
+        return $values[$column] ?? false;
+    }
+
+    public function rowCount(): int { return $this->affected; }
+}
+
+function db(): object {
+    static $connection;
+    if ($connection) return $connection;
+
+    $tursoUrl = getenv('TURSO_DATABASE_URL');
+    $tursoToken = getenv('TURSO_AUTH_TOKEN');
+    if ($tursoUrl !== false && $tursoUrl !== '') {
+        if ($tursoToken === false || $tursoToken === '') {
+            throw new RuntimeException('Set TURSO_AUTH_TOKEN alongside TURSO_DATABASE_URL.');
+        }
+        $connection = new TursoDatabase($tursoUrl, $tursoToken);
+    } else {
+        if (!is_dir(__DIR__ . '/data')) mkdir(__DIR__ . '/data', 0775, true);
+        $connection = new PDO('sqlite:' . __DIR__ . '/data/choir.db');
+        $connection->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    }
+
+    $connection->exec("CREATE TABLE IF NOT EXISTS applicants (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        submission_id TEXT UNIQUE,
+        name TEXT, phone TEXT, voice TEXT, raw TEXT,
+        status TEXT DEFAULT 'pending',
+        checkout_id TEXT, receipt TEXT, amount REAL,
+        last_push INTEGER DEFAULT 0,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        paid_at TEXT,
+        signature TEXT, elder_name TEXT, elder_date TEXT,
+        director_name TEXT, director_date TEXT
+    )");
+    $knownColumns = array_column($connection->query('PRAGMA table_info(applicants)')->fetchAll(PDO::FETCH_ASSOC), 'name');
+    foreach (['signature', 'elder_name', 'elder_date', 'director_name', 'director_date'] as $column) {
+        if (!in_array($column, $knownColumns, true)) {
+            $connection->exec("ALTER TABLE applicants ADD COLUMN $column TEXT");
+        }
+    }
+    $connection->exec('CREATE TABLE IF NOT EXISTS choir_rules (id INTEGER PRIMARY KEY CHECK (id=1), content TEXT NOT NULL)');
+    $defaultRules = "1. Time Keeping\nEach choir member is required to attend all choir practices and meetings at the right time.\n\nLateness: members are expected to arrive on time for all practices and meetings.\nAbsentism: repeated absences may require a meeting with the disciplinary committee for guidance and resolution.\nMeetings: Sundays 4:00 PM - 6:00 PM; Thursday 6:00 PM - 8:00 PM (on certain occasions).\n\n2. Choir Uniform\nAll church choir members are required to be modest in dressing and appearance.\nYear 2025 uniforms:\nLadies: Parliament Blue skirt and baby pink blouse; Navy blue dress (yellow or purple belt and flower); Hot pink dress and blue shoes; White T-shirt; Hot pink dress; Green dress; Grey dress; Black skirt and white blouse; Mustard yellow.\nMen: Navy blue suit (white shirt and yellow tie, or light purple shirt and striped purple tie); Navy blue suit with white shirt and yellow tie; White T-shirt; Parliament Blue suit with grey shirt and pink tie; Grey trousers; Navy blue trousers; Black trouser and white shirt; Green suit.\nAll choir members are encouraged to have all uniforms.\n\n3. Order in the Church\nOrder and respect are to be always maintained during choir practices.\nAll choir members should sit at the designated sitting position in the church.";
+    $st = $connection->prepare('INSERT OR IGNORE INTO choir_rules (id, content) VALUES (1, ?)');
+    $st->execute([$defaultRules]);
+    return $connection;
 }

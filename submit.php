@@ -52,9 +52,15 @@ if ($existing) {                       // retry for an unpaid applicant
          <b>Payment:</b> STK push sent (KES {$cfg['daraja']['amount']})<br><b>Time:</b> " . date('d M Y, H:i') . "</p>");
 }
 
-if (!is_dir(__DIR__ . '/data/signatures')) mkdir(__DIR__ . '/data/signatures', 0775, true);
-file_put_contents(__DIR__ . "/data/signatures/$token.png", $png);
-$pdo->prepare('UPDATE applicants SET signature=? WHERE id=?')->execute(["$token.png", $id]);
+$isTurso = getenv('TURSO_DATABASE_URL') !== false && getenv('TURSO_DATABASE_URL') !== '';
+if ($isTurso) {
+    $signatureValue = 'data:image/png;base64,' . base64_encode($png);
+} else {
+    if (!is_dir(__DIR__ . '/data/signatures')) mkdir(__DIR__ . '/data/signatures', 0775, true);
+    file_put_contents(__DIR__ . "/data/signatures/$token.png", $png);
+    $signatureValue = "$token.png";
+}
+$pdo->prepare('UPDATE applicants SET signature=? WHERE id=?')->execute([$signatureValue, $id]);
 
 [$checkout, $raw] = stk_push($phone);
 $status = $checkout ? 'prompt_sent' : 'push_failed';

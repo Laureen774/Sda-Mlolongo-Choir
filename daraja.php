@@ -33,7 +33,9 @@ function stk_push(string $phone): array {
     ]);
     $out = curl_exec($ch);
     curl_close($ch);
-    file_put_contents(__DIR__ . '/data/stk_log.txt', $out . PHP_EOL, FILE_APPEND);
+    if (getenv('TURSO_DATABASE_URL') === false || getenv('TURSO_DATABASE_URL') === '') {
+        file_put_contents(__DIR__ . '/data/stk_log.txt', $out . PHP_EOL, FILE_APPEND);
+    }
     $res = json_decode($out, true);
     return [$res['CheckoutRequestID'] ?? null, $out];
 }

@@ -11,6 +11,10 @@ return [
         'to' => $env('MAIL_TO', 'mlolongocentralchurch@gmail.com,thesonofnyachula@gmail.com'),
         'from' => $env('MAIL_FROM', ''),
     ],
+    'turso' => [
+        'database_url' => $env('TURSO_DATABASE_URL', ''),
+        'auth_token' => $env('TURSO_AUTH_TOKEN', ''),
+    ],
     'daraja' => [
         'base' => 'https://api.safaricom.co.ke',
         'consumer_key' => $env('MPESA_CONSUMER_KEY', ''),

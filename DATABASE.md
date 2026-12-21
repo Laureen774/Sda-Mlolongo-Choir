@@ -10,8 +10,10 @@ The app uses SQLite locally. You do not need to create a database manually:
 
 The first PHP request creates `data/choir.db` and the `applicants` and `choir_rules` tables. The `data/` folder is ignored by Git so applicant records and signatures are not uploaded.
 
-## Vercel
+## Turso Cloud
 
-Do not use the local SQLite file for a live Vercel deployment. Function filesystems are temporary, so records can disappear and concurrent function instances will not share the same file. A hosted PostgreSQL database such as Supabase can provide durable storage, but this project currently uses SQLite-specific PDO statements. The database layer must be migrated to PostgreSQL before using Supabase; creating a Supabase project alone will not make this app connect to it.
+The app can use Turso through its SQL-over-HTTP API when both `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` are set. It creates the `applicants` and `choir_rules` tables on first connection. Signatures are stored with applicant rows when Turso is enabled.
 
-After a public deployment URL exists, set `MPESA_CALLBACK_URL` to `https://YOUR-DOMAIN/callback.php` in the host's environment variables. Keep all M-Pesa keys and the admin password hash in the host settings, never in Git.
+In the Turso dashboard, open the database and copy its URL. Create a read/write database token. Add the URL as `TURSO_DATABASE_URL` and the token as `TURSO_AUTH_TOKEN` in the PHP host's environment settings. Keep the token private and out of Git.
+
+After deployment, set `MPESA_CALLBACK_URL` to `https://YOUR-DOMAIN/callback.php`. Keep all M-Pesa keys and the admin password hash in the host settings, never in Git.
