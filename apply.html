@@ -32,15 +32,17 @@
   #msg{margin-top:12px;padding:12px;border-radius:8px;display:none;font-size:.95rem}
   .info{background:#dbeafe}.ok{background:#dcfce7}.err{background:#fee2e2}
   .pay{background:#dc2626;color:#fff;text-align:center;border-radius:10px;padding:10px;font-size:.9rem}
-  #rule-table{width:100%;border-collapse:collapse;font: .9rem/1.45 system-ui,sans-serif}
-  #rule-table th{background:#dbeafe;color:#1e3a8a;text-align:left;padding:8px}
-  #rule-table td{border:1px solid #d1d5db;padding:8px;vertical-align:top}
-  #rule-table td:first-child{width:46px;text-align:center;font-weight:bold}
-  #rule-table td:last-child{white-space:pre-wrap}
-  #uniform-table{width:100%;margin:8px 0;border-collapse:collapse}
-  #uniform-table th{background:#f1f5f9;color:#1f2937}
-  #uniform-table td{width:50%;white-space:normal}
-  #uniform-table ol{margin:0;padding-left:20px}
+  .rule-block{margin:0 0 14px}
+  .rule-heading{font-size:1rem;color:#1e3a8a;margin:0 0 4px;font-weight:bold;text-transform:uppercase}
+  .rule-copy{white-space:pre-wrap;margin:2px 0}
+  .uniform-title{text-align:center;font-weight:bold;text-decoration:underline;margin:8px 0 3px}
+  .rules-grid{width:100%;border-collapse:collapse;font: .9rem/1.35 Georgia,'Times New Roman',serif;margin:4px 0}
+  .rules-grid th{background:#dbeafe;color:#1e3a8a;text-align:left;padding:4px 6px;border:1px solid #64748b}
+  .rules-grid td{border:1px solid #64748b;padding:4px 6px;vertical-align:top}
+  #uniform-table td{width:50%}
+  #uniform-table td:first-child{text-align:center}
+  #uniform-table td:last-child{text-align:left}
+  #meeting-table{max-width:440px;margin-left:18px}
 </style>
 </head>
 <body>
@@ -51,23 +53,24 @@
   </header>
   <div class="title">CHURCH CHOIR APPLICATION FORM</div>
 
-  <section><h2>Choir Rules</h2><div id="rules" style="white-space:pre-wrap">1. Time Keeping
+  <section><h2>Choir Rules</h2><div id="rules" style="white-space:pre-wrap">1. TIME KEEPING
 Each choir member is required to attend all choir practices and meetings at the right time.
+✓ LATENESS - Members are expected to arrive on time for all practices and meetings.
+✓ ABSENTISM - Repeated absences may require a meeting with the disciplinary committee for guidance and resolution.
+✓ MEETINGS:
+SUNDAYS - 4:00 PM - 6:00 PM
+THURSDAY - 6:00 PM - 8:00 PM (On Certain Occasions)
 
-Lateness: members are expected to arrive on time for all practices and meetings.
-Absentism: repeated absences may require a meeting with the disciplinary committee for guidance and resolution.
-Meetings: Sundays 4:00 PM - 6:00 PM; Thursday 6:00 PM - 8:00 PM (on certain occasions).
-
-2. Choir Uniform
+2. CHOIR UNIFORM
 All church choir members are required to be modest in dressing and appearance.
-Year 2025 uniforms:
-Ladies: Parliament Blue skirt and baby pink blouse; Navy blue dress (yellow or purple belt and flower); Hot pink dress and blue shoes; White T-shirt; Hot pink dress; Green dress; Grey dress; Black skirt and white blouse; Mustard yellow.
-Men: Navy blue suit (white shirt and yellow tie, or light purple shirt and striped purple tie); Navy blue suit with white shirt and yellow tie; White T-shirt; Parliament Blue suit with grey shirt and pink tie; Grey trousers; Navy blue trousers; Black trouser and white shirt; Green suit.
-All choir members are encouraged to have all uniforms.
+MLOLONGO CENTRAL CHURCH UNIFORMS - YEAR 2025
+Ladies: Parliament Blue Skirt and baby pink blouse; Navy blue dress (yellow belt & yellow flower, purple belt & purple flower); Hot pink dress and blue shoes; White T-shirt; Hot Pink Dress; Green Dress; Grey dress; Black skirt and white blouse; Mustard Yellow.
+Men: Navy blue suit (white shirt & yellow tie, light purple shirt & striped purple tie); Navy Blue suit: white shirt yellow tie; White T-shirt; Parliament Blue suit + Grey shirt + Pink tie; Grey Trousers; Navy Blue trousers; Black trouser & white shirt; Green suit.
+Note: ALL THE CHOIR MEMBERS ARE ENCOURAGED TO HAVE ALL UNIFORMS.
 
-3. Order in the Church
-Order and respect are to be always maintained during choir practices.
-All choir members should sit at the designated sitting position in the church.</div></section>
+3. ORDER IN THE CHURCH:
+• Order and respect are to be always maintained during choir practices.
+• All choir members should sit at the designated sitting position in the church.</div></section>
 
   <section>
     <h2>Apply</h2>
@@ -104,44 +107,50 @@ function renderRules(text){
     else if (current && line) current.lines.push(line);
   }
   if (!sections.length) { rulesBox.textContent = text; return; }
-  const table = document.createElement('table'); table.id = 'rule-table';
-  const head = table.createTHead().insertRow();
-  ['#','Rule','Details'].forEach(label => { const th = document.createElement('th'); th.textContent = label; head.appendChild(th); });
-  const body = table.createTBody();
+  const content = document.createDocumentFragment();
   for (const section of sections) {
-    const row = body.insertRow();
-    row.insertCell().textContent = section.number;
-    row.insertCell().textContent = section.title;
-    const details = section.lines;
-    const cell = row.insertCell();
-    const womenIndex = details.findIndex(line => /^(ladies|women)\s*:/i.test(line));
-    const menIndex = details.findIndex(line => /^(men|gentlemen)\s*:/i.test(line));
-    if (womenIndex >= 0 && menIndex >= 0) {
-      const firstGenderIndex = Math.min(womenIndex, menIndex);
-      const lastGenderIndex = Math.max(womenIndex, menIndex);
-      if (firstGenderIndex > 0) {
-        const before = document.createElement('p'); before.textContent = details.slice(0, firstGenderIndex).join('\n'); cell.appendChild(before);
-      }
-      const uniformTable = document.createElement('table'); uniformTable.id = 'uniform-table';
-      const header = uniformTable.createTHead().insertRow();
-      ['Women', 'Men'].forEach(label => { const th = document.createElement('th'); th.textContent = label; header.appendChild(th); });
-      const uniformRow = uniformTable.createTBody().insertRow();
-      for (const index of [womenIndex, menIndex]) {
-        const uniformCell = uniformRow.insertCell();
-        const values = details[index].replace(/^[^:]+:\s*/, '').split(';').map(value => value.trim()).filter(Boolean);
-        const list = document.createElement('ol');
-        values.forEach(value => { const item = document.createElement('li'); item.textContent = value; list.appendChild(item); });
-        uniformCell.appendChild(list);
-      }
-      cell.appendChild(uniformTable);
-      if (lastGenderIndex < details.length - 1) {
-        const after = document.createElement('p'); after.textContent = details.slice(lastGenderIndex + 1).join('\n'); cell.appendChild(after);
-      }
-    } else {
-      cell.textContent = details.join('\n');
+    const block = document.createElement('div'); block.className = 'rule-block';
+    const heading = document.createElement('h3'); heading.className = 'rule-heading';
+    heading.textContent = section.number + '. ' + section.title; block.appendChild(heading);
+    const women = [], men = [], meetings = [], copy = [];
+    for (const line of section.lines) {
+      const gender = line.match(/^(ladies|women|men|gentlemen)\s*:\s*(.*)$/i);
+      const meeting = line.match(/^(sundays?|thursdays?)\s*[-:]\s*(.*)$/i);
+      if (gender) {
+        const values = gender[2].split(';').map(value => value.trim()).filter(Boolean);
+        (/^(ladies|women)$/i.test(gender[1]) ? women : men).push(...values);
+      } else if (meeting) meetings.push([meeting[1].toUpperCase(), meeting[2]]);
+      else copy.push(line);
     }
+    const noteIndex = copy.findIndex(line => /^note\s*:/i.test(line));
+    const notes = noteIndex >= 0 ? copy.splice(noteIndex).join('\n') : '';
+    if (section.number === '2' && (women.length || men.length)) {
+      const before = copy.filter(line => !/year\s*2025|uniforms\s*[–-]/i.test(line));
+      if (before.length) { const p = document.createElement('div'); p.className = 'rule-copy'; p.textContent = before.join('\n'); block.appendChild(p); }
+      const title = document.createElement('div'); title.className = 'uniform-title'; title.textContent = 'MLOLONGO CENTRAL CHURCH UNIFORMS – YEAR 2025'; block.appendChild(title);
+      const table = document.createElement('table'); table.className = 'rules-grid'; table.id = 'uniform-table';
+      const header = table.createTHead().insertRow();
+      ['Ladies', 'Men'].forEach(label => { const th = document.createElement('th'); th.textContent = label; header.appendChild(th); });
+      const body = table.createTBody();
+      for (let i = 0; i < Math.max(women.length, men.length); i++) {
+        const row = body.insertRow();
+        row.insertCell().textContent = women[i] ? `${i + 1}.  ${women[i]}` : '';
+        row.insertCell().textContent = men[i] || '';
+      }
+      block.appendChild(table);
+      if (notes) { const p = document.createElement('div'); p.className = 'rule-copy'; p.style.fontWeight = 'bold'; p.textContent = notes; block.appendChild(p); }
+    } else if (copy.length) {
+      const p = document.createElement('div'); p.className = 'rule-copy'; p.textContent = copy.join('\n'); block.appendChild(p);
+    }
+    if (meetings.length) {
+      const table = document.createElement('table'); table.className = 'rules-grid'; table.id = 'meeting-table';
+      const body = table.createTBody();
+      for (const [day, time] of meetings) { const row = body.insertRow(); row.insertCell().textContent = day; row.insertCell().textContent = '-'; row.insertCell().textContent = time; }
+      block.appendChild(table);
+    }
+    content.appendChild(block);
   }
-  rulesBox.replaceChildren(table);
+  rulesBox.replaceChildren(content);
 }
 renderRules(rulesBox.textContent);
 fetch('rules.php').then(r => r.json()).then(data => { if (data.rules) renderRules(data.rules); }).catch(() => {});
