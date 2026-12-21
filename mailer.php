@@ -2,11 +2,15 @@
 /** Send an HTML notification using the PHP mail transport configured by the host. */
 function notify(string $subject, string $html): bool {
     $cfg = require __DIR__ . '/config.php';
-    $to = trim($cfg['mail']['to'] ?? '');
+    $recipients = array_values(array_filter(array_map('trim', explode(',', $cfg['mail']['to'] ?? ''))));
     $from = trim($cfg['mail']['from'] ?? '');
 
-    if (!filter_var($to, FILTER_VALIDATE_EMAIL) || !filter_var($from, FILTER_VALIDATE_EMAIL)) {
-        error_log('Choir notification email skipped: configure valid MAIL_TO and MAIL_FROM addresses.');
+    $validRecipients = count($recipients) > 0;
+    foreach ($recipients as $recipient) {
+        if (!filter_var($recipient, FILTER_VALIDATE_EMAIL)) { $validRecipients = false; break; }
+    }
+    if (!$validRecipients || !filter_var($from, FILTER_VALIDATE_EMAIL)) {
+        error_log('Choir notification email skipped: configure valid MAIL_TO recipients and MAIL_FROM address.');
         return false;
     }
 
@@ -20,7 +24,7 @@ function notify(string $subject, string $html): bool {
         'From: ' . $from,
     ];
 
-    $sent = mail($to, $encodedSubject, $html, implode("\r\n", $headers));
+    $sent = mail(implode(', ', $recipients), $encodedSubject, $html, implode("\r\n", $headers));
     if (!$sent) error_log('Choir notification email could not be handed to the host mail service.');
     return $sent;
 }
