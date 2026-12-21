@@ -7,6 +7,10 @@ $env = static function (string $name, ?string $default = null): ?string {
 
 return [
     'admin_password_hash' => $env('ADMIN_PASSWORD_HASH', ''),
+    'mail' => [
+        'to' => $env('MAIL_TO', ''),
+        'from' => $env('MAIL_FROM', ''),
+    ],
     'daraja' => [
         'base' => 'https://api.safaricom.co.ke',
         'consumer_key' => $env('MPESA_CONSUMER_KEY', ''),
