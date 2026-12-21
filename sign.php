@@ -1,5 +1,5 @@
 <?php
-session_start();
+require __DIR__ . '/session.php';
 if (empty($_SESSION['ok'])) { http_response_code(403); exit; }
 require __DIR__ . '/db.php';
 $st = db()->prepare('SELECT signature FROM applicants WHERE id=?');

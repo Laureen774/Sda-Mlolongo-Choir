@@ -42,7 +42,23 @@
   </header>
   <div class="title">CHURCH CHOIR APPLICATION FORM</div>
 
-  <section><h2>Choir Rules</h2><div id="rules">Loading rules...</div></section>
+  <section><h2>Choir Rules</h2><div id="rules" style="white-space:pre-wrap">1. Time Keeping
+Each choir member is required to attend all choir practices and meetings at the right time.
+
+Lateness: members are expected to arrive on time for all practices and meetings.
+Absentism: repeated absences may require a meeting with the disciplinary committee for guidance and resolution.
+Meetings: Sundays 4:00 PM - 6:00 PM; Thursday 6:00 PM - 8:00 PM (on certain occasions).
+
+2. Choir Uniform
+All church choir members are required to be modest in dressing and appearance.
+Year 2025 uniforms:
+Ladies: Parliament Blue skirt and baby pink blouse; Navy blue dress (yellow or purple belt and flower); Hot pink dress and blue shoes; White T-shirt; Hot pink dress; Green dress; Grey dress; Black skirt and white blouse; Mustard yellow.
+Men: Navy blue suit (white shirt and yellow tie, or light purple shirt and striped purple tie); Navy blue suit with white shirt and yellow tie; White T-shirt; Parliament Blue suit with grey shirt and pink tie; Grey trousers; Navy blue trousers; Black trouser and white shirt; Green suit.
+All choir members are encouraged to have all uniforms.
+
+3. Order in the Church
+Order and respect are to be always maintained during choir practices.
+All choir members should sit at the designated sitting position in the church.</div></section>
 
   <section>
     <h2>Apply</h2>
@@ -69,7 +85,7 @@
 
 <script>
 const rulesBox = document.getElementById('rules');
-fetch('rules.php').then(r => r.json()).then(data => { rulesBox.textContent = data.rules; rulesBox.style.whiteSpace = 'pre-wrap'; }).catch(() => { rulesBox.textContent = 'Rules are temporarily unavailable. Please refresh the page.'; });
+fetch('rules.php').then(r => r.json()).then(data => { if (data.rules) rulesBox.textContent = data.rules; }).catch(() => {});
 const f = document.getElementById('f'), btn = document.getElementById('btn'), msg = document.getElementById('msg');
 function show(text, cls){ msg.className = cls; msg.textContent = text; msg.style.display = 'block'; }
 

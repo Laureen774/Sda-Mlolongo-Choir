@@ -1,5 +1,5 @@
 <?php
-session_start();
+require __DIR__ . '/session.php';
 require __DIR__ . '/db.php';
 $cfg = require __DIR__ . '/config.php';
 

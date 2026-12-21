@@ -1,0 +1,7 @@
+.git
+.vercel
+data
+.env
+.env.*
+!.env.example
+DATABASE.md
