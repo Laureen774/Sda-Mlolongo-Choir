@@ -18,4 +18,4 @@ In the Turso dashboard, open the database and copy its URL. Create a read/write 
 
 The root `Dockerfile.vercel` packages the PHP application with FrankenPHP for Vercel's container runtime. It serves `apply.html` and executes the PHP endpoints. Admin sessions are stored in Turso so they work across function instances. On Vercel, leave the project root directory set to the repository root and redeploy after environment variables are added.
 
-After deployment, set `MPESA_CALLBACK_URL` to `https://YOUR-DOMAIN/callback.php`. Keep all M-Pesa keys and the admin password hash in the host settings, never in Git.
+Set `MPESA_CONSUMER_KEY`, `MPESA_CONSUMER_SECRET`, `MPESA_SHORTCODE`, and `MPESA_PASSKEY` in the host environment. `MPESA_CALLBACK_URL` must be a publicly reachable HTTPS URL such as `https://YOUR-DOMAIN/callback.php`; Safaricom uses it to report payment results. The integration uses production by default. To use Daraja sandbox credentials, set `MPESA_BASE_URL` to `https://sandbox.safaricom.co.ke`; production uses `https://api.safaricom.co.ke`. Keep all M-Pesa keys and the admin password hash in the host settings, never in Git.

@@ -62,10 +62,10 @@ if ($isTurso) {
 }
 $pdo->prepare('UPDATE applicants SET signature=? WHERE id=?')->execute([$signatureValue, $id]);
 
-[$checkout, $raw] = stk_push($phone);
+[$checkout, $pushError] = stk_push($phone);
 $status = $checkout ? 'prompt_sent' : 'push_failed';
 $pdo->prepare('UPDATE applicants SET checkout_id=?, status=?, last_push=? WHERE id=?')
     ->execute([$checkout, $status, time(), $id]);
 
-if (!$checkout) out(['ok' => false, 'message' => 'Could not send the M-Pesa prompt. Please try again.'], 502);
+if (!$checkout) out(['ok' => false, 'message' => $pushError ?: 'Could not send the M-Pesa prompt. Please try again.'], 502);
 out(['ok' => true, 'token' => $token]);

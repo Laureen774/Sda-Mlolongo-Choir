@@ -16,7 +16,7 @@ return [
         'auth_token' => $env('TURSO_AUTH_TOKEN', ''),
     ],
     'daraja' => [
-        'base' => 'https://api.safaricom.co.ke',
+        'base' => $env('MPESA_BASE_URL', 'https://api.safaricom.co.ke'),
         'consumer_key' => $env('MPESA_CONSUMER_KEY', ''),
         'consumer_secret' => $env('MPESA_CONSUMER_SECRET', ''),
         'shortcode' => $env('MPESA_SHORTCODE', ''),

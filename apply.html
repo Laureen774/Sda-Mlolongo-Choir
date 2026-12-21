@@ -94,15 +94,22 @@ f.addEventListener('submit', async e => {
   if (!signed) { show('Please sign in the signature box.', 'err'); return; }
   btn.disabled = true; show('Sending M-Pesa prompt…', 'info');
   const fd = new FormData(f); fd.append('signature', cv.toDataURL('image/png'));
+  let r;
   try {
-    const r = await fetch('submit.php', { method: 'POST', body: fd });
-    const j = await r.json();
-    if (!j.ok) { show(j.message || 'Something went wrong.', 'err'); btn.disabled = false; return; }
-    show('Check your phone and enter your M-Pesa PIN…', 'info');
-    poll(j.token);
+    r = await fetch('submit.php', { method: 'POST', body: fd });
   } catch (err) {
-    show('Network problem. Please try again.', 'err'); btn.disabled = false;
+    show('Could not connect to the application server. Check your connection and try again.', 'err');
+    btn.disabled = false; return;
   }
+  let j;
+  try { j = await r.json(); }
+  catch (err) {
+    show(`Application server returned an invalid response (HTTP ${r.status}). Check the hosting runtime logs.`, 'err');
+    btn.disabled = false; return;
+  }
+  if (!r.ok || !j.ok) { show(j.message || `Application request failed (HTTP ${r.status}).`, 'err'); btn.disabled = false; return; }
+  show('Check your phone and enter your M-Pesa PIN…', 'info');
+  poll(j.token);
 });
 
 const cv = document.getElementById('sig'), ctx = cv.getContext('2d');
