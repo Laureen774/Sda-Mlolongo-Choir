@@ -37,6 +37,10 @@
   #rule-table td{border:1px solid #d1d5db;padding:8px;vertical-align:top}
   #rule-table td:first-child{width:46px;text-align:center;font-weight:bold}
   #rule-table td:last-child{white-space:pre-wrap}
+  #uniform-table{width:100%;margin:8px 0;border-collapse:collapse}
+  #uniform-table th{background:#f1f5f9;color:#1f2937}
+  #uniform-table td{width:50%;white-space:normal}
+  #uniform-table ol{margin:0;padding-left:20px}
 </style>
 </head>
 <body>
@@ -109,7 +113,33 @@ function renderRules(text){
     row.insertCell().textContent = section.number;
     row.insertCell().textContent = section.title;
     const details = section.lines;
-    row.insertCell().textContent = details.join('\n');
+    const cell = row.insertCell();
+    const womenIndex = details.findIndex(line => /^(ladies|women)\s*:/i.test(line));
+    const menIndex = details.findIndex(line => /^(men|gentlemen)\s*:/i.test(line));
+    if (womenIndex >= 0 && menIndex >= 0) {
+      const firstGenderIndex = Math.min(womenIndex, menIndex);
+      const lastGenderIndex = Math.max(womenIndex, menIndex);
+      if (firstGenderIndex > 0) {
+        const before = document.createElement('p'); before.textContent = details.slice(0, firstGenderIndex).join('\n'); cell.appendChild(before);
+      }
+      const uniformTable = document.createElement('table'); uniformTable.id = 'uniform-table';
+      const header = uniformTable.createTHead().insertRow();
+      ['Women', 'Men'].forEach(label => { const th = document.createElement('th'); th.textContent = label; header.appendChild(th); });
+      const uniformRow = uniformTable.createTBody().insertRow();
+      for (const index of [womenIndex, menIndex]) {
+        const uniformCell = uniformRow.insertCell();
+        const values = details[index].replace(/^[^:]+:\s*/, '').split(';').map(value => value.trim()).filter(Boolean);
+        const list = document.createElement('ol');
+        values.forEach(value => { const item = document.createElement('li'); item.textContent = value; list.appendChild(item); });
+        uniformCell.appendChild(list);
+      }
+      cell.appendChild(uniformTable);
+      if (lastGenderIndex < details.length - 1) {
+        const after = document.createElement('p'); after.textContent = details.slice(lastGenderIndex + 1).join('\n'); cell.appendChild(after);
+      }
+    } else {
+      cell.textContent = details.join('\n');
+    }
   }
   rulesBox.replaceChildren(table);
 }
