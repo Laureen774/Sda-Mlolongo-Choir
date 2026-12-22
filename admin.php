@@ -48,7 +48,11 @@ if (($_POST['action'] ?? '') === 'change_password' && hash_equals($_SESSION['csr
         $passwordSaved = true;
     }
 }
-// Elder / Director sign-off
+// Delete unpaid applicants
+if (($_POST['action'] ?? '') === 'delete_unpaid' && hash_equals($_SESSION['csrf'], $_POST['csrf'] ?? '')) {
+    db()->exec("DELETE FROM applicants WHERE status <> 'paid'");
+    header('Location: ' . ($_SERVER['PHP_SELF'] ?? 'admin.php')); exit;
+}
 if (($_POST['action'] ?? '') === 'signoff' && hash_equals($_SESSION['csrf'], $_POST['csrf'] ?? '')) {
     $role = $_POST['role'] ?? '';
     $nm = trim($_POST['signer'] ?? '');
@@ -70,7 +74,19 @@ if (isset($_GET['csv'])) {
     foreach ($rows as $r) fputcsv($o, [$r['name'],$r['phone'],$r['voice'],$r['status'],$r['receipt'],$r['amount'],$r['created_at'],$r['paid_at'],$r['elder_name'],$r['elder_date'],$r['director_name'],$r['director_date']]);
     exit;
 }
-$paid = count(array_filter($rows, fn($r) => $r['status'] === 'paid'));
+if (isset($_GET['pdf'])) {
+    header('Content-Type: text/html; charset=utf-8');
+    echo '<!doctype html><html><head><meta charset="utf-8"><title>Choir Applicants</title>';
+    echo '<style>body{font-family:sans-serif;margin:20px}table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid #999;padding:6px}th{background:#173675;color:#fff}@media print{button{display:none}}</style>';
+    echo '<script>window.onload=function(){window.print();}</script></head><body>';
+    echo '<h2>Mlolongo Central Choir - Applicants</h2>';
+    echo '<table><tr><th>#</th><th>Name</th><th>Phone</th><th>Voice</th><th>Status</th><th>Receipt</th><th>Amount</th><th>Applied</th></tr>';
+    foreach ($rows as $r) {
+        echo '<tr><td>'.htmlspecialchars($r['id']).'</td><td>'.htmlspecialchars($r['name']).'</td><td>'.htmlspecialchars($r['phone']).'</td><td>'.htmlspecialchars($r['voice']).'</td><td>'.htmlspecialchars($r['status']).'</td><td>'.htmlspecialchars($r['receipt']).'</td><td>'.htmlspecialchars($r['amount']).'</td><td>'.htmlspecialchars($r['created_at']).'</td></tr>';
+    }
+    echo '</table></body></html>';
+    exit;
+}
 $total = array_sum(array_column($rows, 'amount'));
 $e = fn($s) => htmlspecialchars((string)$s);
 function signcell($r, $role, $csrf) {
@@ -88,20 +104,42 @@ function signcell($r, $role, $csrf) {
 <meta http-equiv="refresh" content="60">
 <title>Choir Applications</title>
 <style>
-*{box-sizing:border-box}body{font-family:system-ui,sans-serif;margin:0;background:#f4f6fb;color:#172033}.shell{max-width:1440px;margin:auto;padding:24px}.top,.panel,.card{background:#fff;border-radius:14px;box-shadow:0 3px 18px #1720330c}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 24px}.top h1{font-size:22px;margin:0;color:#173675}.top p,.muted{margin:5px 0 0;color:#64748b}.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.btn{display:inline-flex;gap:8px;align-items:center;text-decoration:none;border:0;border-radius:9px;padding:10px 14px;background:#1e3a8a;color:#fff;font:600 14px system-ui;cursor:pointer}.btn.secondary{background:#eef2ff;color:#243b7a}.icon{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2}.panel{margin:18px 0;padding:20px}.panel h2{margin:0;color:#173675;font-size:18px}.muted{margin:6px 0 14px}
-.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:20px 0}.card{padding:18px}.card span{display:block;color:#64748b;font-size:13px}.card b{display:block;font-size:24px;margin-top:5px;color:#173675}
+*{box-sizing:border-box}body{font-family:'Segoe UI',system-ui,sans-serif;margin:0;background:#f1f5f9;color:#0f172a}
+.shell{max-width:1320px;margin:auto;padding:28px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:24px 28px;background:#fff;border-radius:16px;box-shadow:0 4px 24px #0f172a0d;margin-bottom:20px}
+.top h1{font-size:24px;margin:0;color:#1e3a8a;font-weight:700}
+.top p,.muted{margin:5px 0 0;color:#64748b}
+.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn{display:inline-flex;gap:8px;align-items:center;text-decoration:none;border:0;border-radius:10px;padding:10px 16px;background:#1e3a8a;color:#fff;font:600 14px system-ui;cursor:pointer;transition:.15s}
+.btn:hover{background:#1e40af;transform:translateY(-1px)}
+.btn.secondary{background:#eef2ff;color:#1e3a8a}.btn.secondary:hover{background:#dbeafe}
+.icon{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2}
+.panel{background:#fff;margin:18px 0;padding:24px;border-radius:16px;box-shadow:0 4px 24px #0f172a0d}
+.panel h2{margin:0;color:#1e3a8a;font-size:18px;font-weight:700}
+.muted{margin:6px 0 14px}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:20px 0}
+.card{background:#fff;padding:20px;border-radius:16px;box-shadow:0 4px 24px #0f172a0d;border:1px solid #e2e8f0}
+.card span{display:block;color:#64748b;font-size:13px;font-weight:500}
+.card b{display:block;font-size:28px;margin-top:6px;color:#1e3a8a;font-weight:700}
 table{border-collapse:collapse;width:100%;font-size:14px}
-th,td{border-bottom:1px solid #ddd;padding:8px;text-align:left;vertical-align:top}
-th{background:#173675;color:#fff;white-space:nowrap}
-.s{padding:2px 8px;border-radius:10px;font-size:12px}
+th,td{border-bottom:1px solid #e2e8f0;padding:12px 10px;text-align:left;vertical-align:top}
+th{background:#f8fafc;color:#475569;white-space:nowrap;font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.4px}
+.s{padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600}
 .paid{background:#dcfce7;color:#166534}.pending,.prompt_sent{background:#fef9c3;color:#854d0e}
 .failed,.push_failed,.bad_phone{background:#fee2e2;color:#991b1b}
-.wrap{overflow:auto;border-radius:12px}
-.sig{height:40px;border:1px solid #ddd;background:#fff}
-textarea{width:100%;min-height:300px;padding:14px;border:1px solid #d7dce7;border-radius:10px;font:14px/1.6 system-ui,sans-serif;resize:vertical}.rule-help{padding:12px;background:#f5f7ff;border-radius:10px;color:#53627d;font-size:13px;margin:12px 0}.notice{padding:11px 14px;border-radius:9px;margin:10px 0}.good{background:#dcfce7;color:#166534}.bad{background:#fee2e2;color:#991b1b}.password-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.password-grid label{display:grid;gap:5px;font-size:13px;color:#475569}.password-grid input{border:1px solid #d7dce7;border-radius:8px;padding:10px;font:inherit}.save-row{display:flex;justify-content:flex-end;margin-top:12px}@media(max-width:760px){.shell{padding:12px}.top{align-items:flex-start;flex-direction:column}.cards{grid-template-columns:repeat(2,1fr)}.password-grid{grid-template-columns:1fr}th,td{padding:8px;font-size:12px}}
+.wrap{overflow:auto;border-radius:12px;border:1px solid #e2e8f0}
+.sig{height:40px;border:1px solid #e2e8f0;background:#fff;border-radius:6px}
+textarea{width:100%;min-height:300px;padding:14px;border:1px solid #d7dce7;border-radius:12px;font:14px/1.6 system-ui,sans-serif;resize:vertical}
+.rule-help{padding:12px;background:#f5f7ff;border-radius:10px;color:#53627d;font-size:13px;margin:12px 0}
+.notice{padding:11px 14px;border-radius:9px;margin:10px 0}.good{background:#dcfce7;color:#166534}.bad{background:#fee2e2;color:#991b1b}
+.password-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.password-grid label{display:grid;gap:5px;font-size:13px;color:#475569}
+.password-grid input{border:1px solid #d7dce7;border-radius:8px;padding:10px;font:inherit}
+.save-row{display:flex;justify-content:flex-end;margin-top:12px}
+@media(max-width:760px){.shell{padding:12px}.top{align-items:flex-start;flex-direction:column}.cards{grid-template-columns:repeat(2,1fr)}.password-grid{grid-template-columns:1fr}th,td{padding:8px;font-size:12px}}
 </style>
-<main class="shell"><header class="top"><div><h1>Mlolongo Central Choir</h1><p>Applications and payment overview</p></div><nav class="actions"><a class="btn secondary" href="?csv=1">Download CSV</a><a class="btn secondary" href="#change-password"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8-8 2 2-2 2 2 2-2 2-2-2-3.2 3.2"/></svg>Change password</a><a class="btn" href="?logout=1">Log out</a></nav></header>
-<a href="?csv=1">Download CSV</a> · <a href="?logout=1">Logout</a>
+<main class="shell"><header class="top"><div><h1>Mlolongo Central Choir</h1><p>Applications and payment overview</p></div><nav class="actions"><a class="btn secondary" href="?pdf=1">Download PDF</a><a class="btn secondary" href="#change-password"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8-8 2 2-2 2 2 2-2 2-2-2-3.2 3.2"/></svg>Change password</a><a class="btn" href="?logout=1">Log out</a></nav></header>
+<a href="?pdf=1">Download PDF</a> · <a href="?logout=1">Logout</a>
 <section class="cards"><div class="card"><span>Total applicants</span><b><?= count($rows) ?></b></div><div class="card"><span>Paid</span><b><?= $paid ?></b></div><div class="card"><span>Unpaid</span><b><?= count($rows) - $paid ?></b></div><div class="card"><span>Collected</span><b>KES <?= number_format($total) ?></b></div></section>
 <section class="panel"><h2>Application rules</h2><p class="muted">These rules appear on the applicant form. Use numbered headings and blank lines to separate topics.</p><div class="rule-help">Tip: use headings like “1. Attendance”. Put meeting days on separate lines and uniform lists under “Ladies:” and “Men:”.</div>
 <?php if (!empty($rulesSaved)): ?><p style="color:#166534">Rules saved.</p><?php endif; ?>
@@ -111,7 +149,8 @@ textarea{width:100%;min-height:300px;padding:14px;border:1px solid #d7dce7;borde
 </section>
 <section class="panel" id="change-password"><h2>Change admin password</h2><p class="muted">Choose a new password with at least 8 characters.</p><?php if (!empty($passwordSaved)): ?><p class="notice good">Password changed.</p><?php endif; ?><?php if (!empty($passwordError)): ?><p class="notice bad"><?= $e($passwordError) ?></p><?php endif; ?>
 <form method="post"><input type="hidden" name="action" value="change_password"><input type="hidden" name="csrf" value="<?= $e($_SESSION['csrf']) ?>"><div class="password-grid"><label>Current password<input type="password" name="current_password" required autocomplete="current-password"></label><label>New password<input type="password" name="new_password" minlength="8" required autocomplete="new-password"></label><label>Confirm new password<input type="password" name="confirm_password" minlength="8" required autocomplete="new-password"></label></div><div class="save-row"><button class="btn" type="submit">Update password</button></div></form></section>
-<section class="panel"><h2>Applicants</h2><p class="muted">Most recent applications appear first. Page refreshes every minute.</p><div class="wrap"><table>
+<section class="panel"><h2>Applicants</h2><p class="muted">Most recent applications appear first. Page refreshes every minute.</p>
+<form method="post" style="margin-bottom:10px"><input type="hidden" name="action" value="delete_unpaid"><input type="hidden" name="csrf" value="<?= $e($_SESSION['csrf']) ?>"><button class="btn secondary" type="submit" onclick="return confirm('Delete all unpaid applicants?')">Delete unpaid</button></form><div class="wrap"><table>
 <tr><th>#</th><th>Name</th><th>Phone</th><th>Voice</th><th>Signature</th><th>Payment</th><th>Receipt</th><th>Elder in charge</th><th>Choir director</th><th>Applied</th></tr>
 <?php foreach ($rows as $r): ?>
 <tr><td><?= $r['id'] ?></td><td><?= $e($r['name']) ?></td><td><?= $e($r['phone']) ?></td><td><?= $e($r['voice']) ?></td>
