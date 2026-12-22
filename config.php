@@ -5,7 +5,7 @@ $env = static function (string $name, ?string $default = null): ?string {
     return $value === false || $value === '' ? $default : $value;
 };
 
-return [
+$config = [
     'admin_password_hash' => $env('ADMIN_PASSWORD_HASH', ''),
     'mail' => [
         'to' => $env('MAIL_TO', 'mlolongocentralchurch@gmail.com,thesonofnyachula@gmail.com'),
@@ -14,6 +14,13 @@ return [
     'turso' => [
         'database_url' => $env('TURSO_DATABASE_URL', ''),
         'auth_token' => $env('TURSO_AUTH_TOKEN', ''),
+    ],
+    'mysql' => [
+        'host' => $env('MYSQL_HOST', ''),
+        'database' => $env('MYSQL_DATABASE', ''),
+        'username' => $env('MYSQL_USERNAME', ''),
+        'password' => $env('MYSQL_PASSWORD', ''),
+        'port' => $env('MYSQL_PORT', '3306'),
     ],
     'daraja' => [
         'base' => $env('MPESA_BASE_URL', 'https://api.safaricom.co.ke'),
@@ -26,3 +33,11 @@ return [
         'type' => 'CustomerPayBillOnline',
     ],
 ];
+
+// Optional private overrides for shared hosts without environment variable settings.
+$localConfig = __DIR__ . '/config.local.php';
+if (is_file($localConfig)) {
+    $overrides = require $localConfig;
+    if (is_array($overrides)) $config = array_replace_recursive($config, $overrides);
+}
+return $config;

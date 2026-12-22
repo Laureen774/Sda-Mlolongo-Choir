@@ -141,6 +141,25 @@ function db(): object {
     static $connection;
     if ($connection) return $connection;
 
+    $cfg = require __DIR__ . '/config.php';
+    $mysql = $cfg['mysql'];
+    if ($mysql['host'] !== '' && $mysql['database'] !== '') {
+        $dsn = 'mysql:host=' . $mysql['host'] . ';port=' . $mysql['port'] . ';dbname=' . $mysql['database'] . ';charset=utf8mb4';
+        $connection = new PDO($dsn, $mysql['username'], $mysql['password'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+        $connection->exec("CREATE TABLE IF NOT EXISTS applicants (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, submission_id VARCHAR(64) UNIQUE,
+            name VARCHAR(255), phone VARCHAR(32), voice VARCHAR(32), raw LONGTEXT,
+            status VARCHAR(32) DEFAULT 'pending', checkout_id VARCHAR(128), receipt VARCHAR(128), amount DECIMAL(10,2),
+            last_push BIGINT DEFAULT 0, created_at DATETIME DEFAULT CURRENT_TIMESTAMP, paid_at DATETIME,
+            signature LONGTEXT, elder_name VARCHAR(255), elder_date VARCHAR(64), director_name VARCHAR(255), director_date VARCHAR(64)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        $connection->exec("CREATE TABLE IF NOT EXISTS choir_rules (id INT PRIMARY KEY, content LONGTEXT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        $connection->exec("CREATE TABLE IF NOT EXISTS web_sessions (id VARCHAR(128) PRIMARY KEY, data LONGTEXT NOT NULL, expires_at BIGINT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        $defaultRules = "1. TIME KEEPING\nEach choir member is required to attend all choir practices and meetings at the right time.\nâœ“ LATENESS - Members are expected to arrive on time for all practices and meetings.\nâœ“ ABSENTISM - Repeated absences may require a meeting with the disciplinary committee for guidance and resolution.\nâœ“ MEETINGS:\nSUNDAYS - 4:00 PM - 6:00 PM\nTHURSDAY - 6:00 PM - 8:00 PM (On Certain Occasions)\n\n2. CHOIR UNIFORM\nAll church choir members are required to be modest in dressing and appearance.\nMLOLONGO CENTRAL CHURCH UNIFORMS - YEAR 2025\nLadies: Parliament Blue Skirt and baby pink blouse; Navy blue dress (yellow belt & yellow flower, purple belt & purple flower); Hot pink dress and blue shoes; White T-shirt; Hot Pink Dress; Green Dress; Grey dress; Black skirt and white blouse; Mustard Yellow.\nMen: Navy blue suit (white shirt & yellow tie, light purple shirt & striped purple tie); Navy Blue suit: white shirt yellow tie; White T-shirt; Parliament Blue suit + Grey shirt + Pink tie; Grey Trousers; Navy Blue trousers; Black trouser & white shirt; Green suit.\nNote: ALL THE CHOIR MEMBERS ARE ENCOURAGED TO HAVE ALL UNIFORMS.\n\n3. ORDER IN THE CHURCH:\nâ€¢ Order and respect are to be always maintained during choir practices.\nâ€¢ All choir members should sit at the designated sitting position in the church.";
+        $st = $connection->prepare('INSERT IGNORE INTO choir_rules (id, content) VALUES (1, ?)');
+        $st->execute([$defaultRules]);
+        return $connection;
+    }
     $tursoUrl = getenv('TURSO_DATABASE_URL');
     $tursoToken = getenv('TURSO_AUTH_TOKEN');
     if ($tursoUrl !== false && $tursoUrl !== '') {

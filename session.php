@@ -23,8 +23,14 @@ final class TursoSessionHandler implements SessionHandlerInterface {
 
     public function write(string $id, string $data): bool {
         $this->initialize();
-        $st = db()->prepare('INSERT INTO web_sessions (id,data,expires_at) VALUES (?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data, expires_at=excluded.expires_at');
-        return $st->execute([$id, $data, time() + (int)ini_get('session.gc_maxlifetime')]);
+        $expires = time() + (int)ini_get('session.gc_maxlifetime');
+        $st = db()->prepare('UPDATE web_sessions SET data=?, expires_at=? WHERE id=?');
+        $st->execute([$data, $expires, $id]);
+        if ($st->rowCount() > 0) return true;
+        $st = db()->prepare('SELECT id FROM web_sessions WHERE id=?');
+        $st->execute([$id]);
+        if ($st->fetchColumn() !== false) return true;
+        return db()->prepare('INSERT INTO web_sessions (id,data,expires_at) VALUES (?,?,?)')->execute([$id, $data, $expires]);
     }
 
     public function destroy(string $id): bool {
@@ -40,7 +46,7 @@ final class TursoSessionHandler implements SessionHandlerInterface {
     }
 }
 
-if (getenv('TURSO_DATABASE_URL')) {
+if (getenv('TURSO_DATABASE_URL') || (getenv('MYSQL_HOST') && getenv('MYSQL_DATABASE'))) {
     session_set_save_handler(new TursoSessionHandler(), true);
 }
 session_start();

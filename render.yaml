@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: sda-mlolongo-choir
+    runtime: docker
+    plan: free
+    healthCheckPath: /
