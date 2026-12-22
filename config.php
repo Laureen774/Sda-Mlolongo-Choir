@@ -29,8 +29,9 @@ $config = [
         'shortcode' => $env('MPESA_SHORTCODE', ''),
         'passkey' => $env('MPESA_PASSKEY', ''),
         'callback_url' => $env('MPESA_CALLBACK_URL', ''),
+        'party_b' => $env('MPESA_PARTY_B', ''),
         'amount' => (int)$env('MPESA_AMOUNT', '400'),
-        'type' => 'CustomerPayBillOnline',
+        'type' => $env('MPESA_TRANSACTION_TYPE', 'CustomerPayBillOnline'),
     ],
 ];
 

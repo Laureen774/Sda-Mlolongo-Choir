@@ -38,7 +38,7 @@ function stk_push(string $phone): array {
         'TransactionType'   => $d['type'],
         'Amount'            => $d['amount'],
         'PartyA'            => $phone,
-        'PartyB'            => $d['shortcode'],
+        'PartyB'            => $d['party_b'] !== '' ? $d['party_b'] : $d['shortcode'],
         'PhoneNumber'       => $phone,
         'CallBackURL'       => $d['callback_url'],
         'AccountReference'  => 'ChoirFee',
