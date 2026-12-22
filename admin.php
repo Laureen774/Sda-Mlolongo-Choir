@@ -80,9 +80,9 @@ if (isset($_GET['pdf'])) {
     echo '<style>body{font-family:sans-serif;margin:20px}table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid #999;padding:6px}th{background:#173675;color:#fff}@media print{button{display:none}}</style>';
     echo '<script>window.onload=function(){window.print();}</script></head><body>';
     echo '<h2>Mlolongo Central Choir - Register</h2>';
-    echo '<table><tr><th>#</th><th>Name</th><th>Phone</th><th>Voice</th><th>Status</th><th>Receipt</th><th>Amount</th><th>Applied</th><th>Elder in charge</th><th>Choir director</th></tr>';
+    echo '<table><tr><th>#</th><th>Name</th><th>Phone</th><th>Voice</th><th>Status</th><th>Receipt</th><th>Amount</th><th>Applied</th></tr>';
     foreach ($rows as $r) {
-        echo '<tr><td>'.htmlspecialchars($r['id']).'</td><td>'.htmlspecialchars($r['name']).'</td><td>'.htmlspecialchars($r['phone']).'</td><td>'.htmlspecialchars($r['voice']).'</td><td>'.htmlspecialchars($r['status']).'</td><td>'.htmlspecialchars($r['receipt']).'</td><td>'.htmlspecialchars($r['amount']).'</td><td>'.htmlspecialchars($r['created_at']).'</td><td>'.($r['elder_name'] ? htmlspecialchars($r['elder_name']).' <br><small>'.htmlspecialchars($r['elder_date']).'</small>' : '').'</td><td>'.($r['director_name'] ? htmlspecialchars($r['director_name']).' <br><small>'.htmlspecialchars($r['director_date']).'</small>' : '').'</td></tr>';
+        echo '<tr><td>'.htmlspecialchars($r['id']).'</td><td>'.htmlspecialchars($r['name']).'</td><td>'.htmlspecialchars($r['phone']).'</td><td>'.htmlspecialchars($r['voice']).'</td><td>'.htmlspecialchars($r['status']).'</td><td>'.htmlspecialchars($r['receipt']).'</td><td>'.htmlspecialchars($r['amount']).'</td><td>'.htmlspecialchars($r['created_at']).'</td></tr>';
     }
     echo '</table>';
     echo '<h3 style="margin-top:40px">Signatures</h3>';
