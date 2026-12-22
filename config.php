@@ -8,7 +8,7 @@ $env = static function (string $name, ?string $default = null): ?string {
 $config = [
     'admin_password_hash' => $env('ADMIN_PASSWORD_HASH', ''),
     'mail' => [
-        'to' => $env('MAIL_TO', 'mlolongocentralchurch@gmail.com,thesonofnyachula@gmail.com'),
+        'to' => $env('MAIL_TO', 'mlolongocentralchurchchoir@gmail.com,thesonofnyachula@gmail.com'),
         'from' => $env('MAIL_FROM', ''),
     ],
     'turso' => [
