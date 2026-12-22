@@ -84,6 +84,7 @@ function signcell($r, $role, $csrf) {
 }
 ?>
 <!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="/admin/manifest.webmanifest"><meta name="theme-color" content="#173675">
 <meta http-equiv="refresh" content="60">
 <title>Choir Applications</title>
 <style>
