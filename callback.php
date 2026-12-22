@@ -12,6 +12,11 @@ if (!is_array($callback) || empty($callback['CheckoutRequestID']) || !isset($cal
 
 $checkoutId = (string)$callback['CheckoutRequestID'];
 $resultCode = (int)$callback['ResultCode'];
+$resultDesc = (string)($callback['ResultDesc'] ?? '');
+if ($resultCode !== 0) {
+    // Render captures PHP error_log output in the service runtime logs.
+    error_log('Daraja STK callback failed: code=' . $resultCode . '; description=' . substr($resultDesc, 0, 300));
+}
 $receipt = null;
 $amount = null;
 foreach (($callback['CallbackMetadata']['Item'] ?? []) as $item) {
