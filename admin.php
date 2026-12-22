@@ -2,10 +2,15 @@
 require __DIR__ . '/session.php';
 require_once __DIR__ . '/db.php';
 $cfg = require __DIR__ . '/config.php';
+$db = db();
+$storedHash = $db->prepare('SELECT setting_value FROM admin_settings WHERE setting_key=?');
+$storedHash->execute(['admin_password_hash']);
+$passwordHash = $storedHash->fetchColumn();
+if ($passwordHash === false || $passwordHash === '') $passwordHash = $cfg['admin_password_hash'];
 
 if (isset($_GET['logout'])) { session_destroy(); header('Location: ' . ($_SERVER['PHP_SELF'] ?? 'admin.php')); exit; }
 if (isset($_POST['password'])) {
-    if (password_verify($_POST['password'], $cfg['admin_password_hash'])) { $_SESSION['ok'] = true; $_SESSION['csrf'] = bin2hex(random_bytes(16)); }
+    if (password_verify($_POST['password'], $passwordHash)) { $_SESSION['ok'] = true; $_SESSION['csrf'] = bin2hex(random_bytes(16)); }
     else { $error = 'Wrong password'; }
 }
 if (empty($_SESSION['ok'])) { ?>
@@ -23,6 +28,25 @@ if (($_POST['action'] ?? '') === 'save_rules' && hash_equals($_SESSION['csrf'], 
     $rulesInput = trim($_POST['rules'] ?? '');
     if ($rulesInput === '' || mb_strlen($rulesInput) > 20000) $rulesError = 'Rules must contain text and be no longer than 20,000 characters.';
     else { db()->prepare('UPDATE choir_rules SET content=? WHERE id=1')->execute([$rulesInput]); $rulesSaved = true; }
+}
+if (($_POST['action'] ?? '') === 'change_password' && hash_equals($_SESSION['csrf'], $_POST['csrf'] ?? '')) {
+    $current = (string)($_POST['current_password'] ?? '');
+    $next = (string)($_POST['new_password'] ?? '');
+    $confirm = (string)($_POST['confirm_password'] ?? '');
+    if (!password_verify($current, $passwordHash)) $passwordError = 'Current password is incorrect.';
+    elseif (strlen($next) < 8) $passwordError = 'Choose a password with at least 8 characters.';
+    elseif ($next !== $confirm) $passwordError = 'The new passwords do not match.';
+    else {
+        $passwordHash = password_hash($next, PASSWORD_DEFAULT);
+        $update = $db->prepare('UPDATE admin_settings SET setting_value=? WHERE setting_key=?');
+        $update->execute([$passwordHash, 'admin_password_hash']);
+        $check = $db->prepare('SELECT setting_value FROM admin_settings WHERE setting_key=?');
+        $check->execute(['admin_password_hash']);
+        if ($check->fetchColumn() === false) {
+            $db->prepare('INSERT INTO admin_settings (setting_key, setting_value) VALUES (?, ?)')->execute(['admin_password_hash', $passwordHash]);
+        }
+        $passwordSaved = true;
+    }
 }
 // Elder / Director sign-off
 if (($_POST['action'] ?? '') === 'signoff' && hash_equals($_SESSION['csrf'], $_POST['csrf'] ?? '')) {
@@ -63,36 +87,30 @@ function signcell($r, $role, $csrf) {
 <meta http-equiv="refresh" content="60">
 <title>Choir Applications</title>
 <style>
-body{font-family:system-ui,sans-serif;margin:20px;color:#222}
-.cards{display:flex;gap:12px;flex-wrap:wrap;margin:16px 0}
-.card{background:#f1f5f9;padding:12px 18px;border-radius:8px}
-.card b{display:block;font-size:22px}
+*{box-sizing:border-box}body{font-family:system-ui,sans-serif;margin:0;background:#f4f6fb;color:#172033}.shell{max-width:1440px;margin:auto;padding:24px}.top,.panel,.card{background:#fff;border-radius:14px;box-shadow:0 3px 18px #1720330c}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 24px}.top h1{font-size:22px;margin:0;color:#173675}.top p,.muted{margin:5px 0 0;color:#64748b}.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.btn{display:inline-flex;gap:8px;align-items:center;text-decoration:none;border:0;border-radius:9px;padding:10px 14px;background:#1e3a8a;color:#fff;font:600 14px system-ui;cursor:pointer}.btn.secondary{background:#eef2ff;color:#243b7a}.icon{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2}.panel{margin:18px 0;padding:20px}.panel h2{margin:0;color:#173675;font-size:18px}.muted{margin:6px 0 14px}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:20px 0}.card{padding:18px}.card span{display:block;color:#64748b;font-size:13px}.card b{display:block;font-size:24px;margin-top:5px;color:#173675}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{border-bottom:1px solid #ddd;padding:8px;text-align:left;vertical-align:top}
-th{background:#1e3a8a;color:#fff}
+th{background:#173675;color:#fff;white-space:nowrap}
 .s{padding:2px 8px;border-radius:10px;font-size:12px}
 .paid{background:#dcfce7;color:#166534}.pending,.prompt_sent{background:#fef9c3;color:#854d0e}
 .failed,.push_failed,.bad_phone{background:#fee2e2;color:#991b1b}
-.wrap{overflow-x:auto}
+.wrap{overflow:auto;border-radius:12px}
 .sig{height:40px;border:1px solid #ddd;background:#fff}
-textarea{width:100%;min-height:300px;padding:10px;font:14px/1.5 system-ui,sans-serif}
+textarea{width:100%;min-height:300px;padding:14px;border:1px solid #d7dce7;border-radius:10px;font:14px/1.6 system-ui,sans-serif;resize:vertical}.rule-help{padding:12px;background:#f5f7ff;border-radius:10px;color:#53627d;font-size:13px;margin:12px 0}.notice{padding:11px 14px;border-radius:9px;margin:10px 0}.good{background:#dcfce7;color:#166534}.bad{background:#fee2e2;color:#991b1b}.password-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.password-grid label{display:grid;gap:5px;font-size:13px;color:#475569}.password-grid input{border:1px solid #d7dce7;border-radius:8px;padding:10px;font:inherit}.save-row{display:flex;justify-content:flex-end;margin-top:12px}@media(max-width:760px){.shell{padding:12px}.top{align-items:flex-start;flex-direction:column}.cards{grid-template-columns:repeat(2,1fr)}.password-grid{grid-template-columns:1fr}th,td{padding:8px;font-size:12px}}
 </style>
-<h2>Mlolongo Central Choir Applications</h2>
+<main class="shell"><header class="top"><div><h1>Mlolongo Central Choir</h1><p>Applications and payment overview</p></div><nav class="actions"><a class="btn secondary" href="?csv=1">Download CSV</a><a class="btn secondary" href="#change-password"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8-8 2 2-2 2 2 2-2 2-2-2-3.2 3.2"/></svg>Change password</a><a class="btn" href="?logout=1">Log out</a></nav></header>
 <a href="?csv=1">Download CSV</a> · <a href="?logout=1">Logout</a>
-<section style="max-width:900px;margin:20px 0;padding:16px;background:#f1f5f9;border-radius:8px">
-<h3>Application rules</h3><p>Edit the text shown to applicants. Use blank lines to separate paragraphs.</p>
+<section class="cards"><div class="card"><span>Total applicants</span><b><?= count($rows) ?></b></div><div class="card"><span>Paid</span><b><?= $paid ?></b></div><div class="card"><span>Unpaid</span><b><?= count($rows) - $paid ?></b></div><div class="card"><span>Collected</span><b>KES <?= number_format($total) ?></b></div></section>
+<section class="panel"><h2>Application rules</h2><p class="muted">These rules appear on the applicant form. Use numbered headings and blank lines to separate topics.</p><div class="rule-help">Tip: use headings like “1. Attendance”. Put meeting days on separate lines and uniform lists under “Ladies:” and “Men:”.</div>
 <?php if (!empty($rulesSaved)): ?><p style="color:#166534">Rules saved.</p><?php endif; ?>
 <?php if (!empty($rulesError)): ?><p style="color:#991b1b"><?= $e($rulesError) ?></p><?php endif; ?>
 <form method="post"><input type="hidden" name="action" value="save_rules"><input type="hidden" name="csrf" value="<?= $e($_SESSION['csrf']) ?>">
-<textarea name="rules" required maxlength="20000"><?= $e($rules) ?></textarea><button style="padding:9px 16px;margin-top:8px">Save rules</button></form>
+<textarea name="rules" required maxlength="20000"><?= $e($rules) ?></textarea><div class="save-row"><button class="btn" type="submit">Save application rules</button></div></form>
 </section>
-<div class="cards">
-  <div class="card"><b><?= count($rows) ?></b>Applicants</div>
-  <div class="card"><b><?= $paid ?></b>Paid</div>
-  <div class="card"><b><?= count($rows) - $paid ?></b>Unpaid</div>
-  <div class="card"><b>KES <?= number_format($total) ?></b>Collected</div>
-</div>
-<div class="wrap"><table>
+<section class="panel" id="change-password"><h2>Change admin password</h2><p class="muted">Choose a new password with at least 8 characters.</p><?php if (!empty($passwordSaved)): ?><p class="notice good">Password changed.</p><?php endif; ?><?php if (!empty($passwordError)): ?><p class="notice bad"><?= $e($passwordError) ?></p><?php endif; ?>
+<form method="post"><input type="hidden" name="action" value="change_password"><input type="hidden" name="csrf" value="<?= $e($_SESSION['csrf']) ?>"><div class="password-grid"><label>Current password<input type="password" name="current_password" required autocomplete="current-password"></label><label>New password<input type="password" name="new_password" minlength="8" required autocomplete="new-password"></label><label>Confirm new password<input type="password" name="confirm_password" minlength="8" required autocomplete="new-password"></label></div><div class="save-row"><button class="btn" type="submit">Update password</button></div></form></section>
+<section class="panel"><h2>Applicants</h2><p class="muted">Most recent applications appear first. Page refreshes every minute.</p><div class="wrap"><table>
 <tr><th>#</th><th>Name</th><th>Phone</th><th>Voice</th><th>Signature</th><th>Payment</th><th>Receipt</th><th>Elder in charge</th><th>Choir director</th><th>Applied</th></tr>
 <?php foreach ($rows as $r): ?>
 <tr><td><?= $r['id'] ?></td><td><?= $e($r['name']) ?></td><td><?= $e($r['phone']) ?></td><td><?= $e($r['voice']) ?></td>
@@ -103,4 +121,4 @@ textarea{width:100%;min-height:300px;padding:10px;font:14px/1.5 system-ui,sans-s
 <td><?= signcell($r, 'director', $_SESSION['csrf']) ?></td>
 <td><?= $e($r['created_at']) ?></td></tr>
 <?php endforeach; ?>
-</table></div>
+</table></div></section></main>
