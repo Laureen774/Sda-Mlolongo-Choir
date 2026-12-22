@@ -1,13 +1,15 @@
-FROM dunglas/frankenphp:1-php8.4-alpine
+FROM php:8.2-apache
 
-WORKDIR /app
-RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
-    && install-php-extensions curl pdo_sqlite mbstring
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libcurl4-openssl-dev \
+    && docker-php-ext-install curl pdo_mysql pdo_sqlite \
+    && rm -rf /var/lib/apt/lists/* \
+    && sed -i 's/Listen 80/Listen 10000/' /etc/apache2/ports.conf \
+    && sed -i 's/:80>/:10000>/' /etc/apache2/sites-available/000-default.conf
 
-COPY Caddyfile /etc/caddy/Caddyfile
-RUN mkdir -p /app/public/admin
-COPY admin/ /app/public/admin/
-COPY admin.php apply.html callback.php config.php daraja.php db.php index.html mailer.php rules.php session.php sign.php status.php submit.php /app/public/
+WORKDIR /var/www/html
+COPY admin/ ./admin/
+COPY admin.php apply.html callback.php config.php daraja.php db.php index.html mailer.php rules.php session.php sign.php status.php submit.php ./
 
-ENV PORT=10000
-CMD ["frankenphp", "run", "--config", "/etc/caddy/Caddyfile"]
+EXPOSE 10000
+CMD ["apache2-foreground"]
