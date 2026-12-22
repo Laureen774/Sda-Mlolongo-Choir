@@ -76,15 +76,22 @@ if (isset($_GET['csv'])) {
 }
 if (isset($_GET['pdf'])) {
     header('Content-Type: text/html; charset=utf-8');
-    echo '<!doctype html><html><head><meta charset="utf-8"><title>Choir Applicants</title>';
+    echo '<!doctype html><html><head><meta charset="utf-8"><title>Choir Register</title>';
     echo '<style>body{font-family:sans-serif;margin:20px}table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid #999;padding:6px}th{background:#173675;color:#fff}@media print{button{display:none}}</style>';
     echo '<script>window.onload=function(){window.print();}</script></head><body>';
-    echo '<h2>Mlolongo Central Choir - Applicants</h2>';
-    echo '<table><tr><th>#</th><th>Name</th><th>Phone</th><th>Voice</th><th>Status</th><th>Receipt</th><th>Amount</th><th>Applied</th></tr>';
+    echo '<h2>Mlolongo Central Choir - Register</h2>';
+    echo '<table><tr><th>#</th><th>Name</th><th>Phone</th><th>Voice</th><th>Status</th><th>Receipt</th><th>Amount</th><th>Applied</th><th>Elder in charge</th><th>Choir director</th></tr>';
     foreach ($rows as $r) {
-        echo '<tr><td>'.htmlspecialchars($r['id']).'</td><td>'.htmlspecialchars($r['name']).'</td><td>'.htmlspecialchars($r['phone']).'</td><td>'.htmlspecialchars($r['voice']).'</td><td>'.htmlspecialchars($r['status']).'</td><td>'.htmlspecialchars($r['receipt']).'</td><td>'.htmlspecialchars($r['amount']).'</td><td>'.htmlspecialchars($r['created_at']).'</td></tr>';
+        echo '<tr><td>'.htmlspecialchars($r['id']).'</td><td>'.htmlspecialchars($r['name']).'</td><td>'.htmlspecialchars($r['phone']).'</td><td>'.htmlspecialchars($r['voice']).'</td><td>'.htmlspecialchars($r['status']).'</td><td>'.htmlspecialchars($r['receipt']).'</td><td>'.htmlspecialchars($r['amount']).'</td><td>'.htmlspecialchars($r['created_at']).'</td><td>'.($r['elder_name'] ? htmlspecialchars($r['elder_name']).' <br><small>'.htmlspecialchars($r['elder_date']).'</small>' : '').'</td><td>'.($r['director_name'] ? htmlspecialchars($r['director_name']).' <br><small>'.htmlspecialchars($r['director_date']).'</small>' : '').'</td></tr>';
     }
-    echo '</table></body></html>';
+    echo '</table>';
+    echo '<h3 style="margin-top:40px">Signatures</h3>';
+    echo '<table style="width:100%;border:none;margin-top:20px"><tr>';
+    echo '<td style="border:none;width:33%;padding-top:60px;border-top:1px solid #000"><small>Elder in charge</small></td>';
+    echo '<td style="border:none;width:33%;padding-top:60px;border-top:1px solid #000"><small>Choir director</small></td>';
+    echo '<td style="border:none;width:33%;padding-top:60px;border-top:1px solid #000"><small>Date</small></td>';
+    echo '</tr></table>';
+    echo '</body></html>';
     exit;
 }
 $total = array_sum(array_column($rows, 'amount'));
