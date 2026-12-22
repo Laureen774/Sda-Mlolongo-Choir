@@ -1,7 +1,7 @@
 <?php
 require __DIR__ . '/session.php';
 if (empty($_SESSION['ok'])) { http_response_code(403); exit; }
-require __DIR__ . '/db.php';
+require_once __DIR__ . '/db.php';
 $st = db()->prepare('SELECT signature FROM applicants WHERE id=?');
 $st->execute([(int)($_GET['id'] ?? 0)]);
 $stored = (string)$st->fetchColumn();

@@ -1,6 +1,6 @@
 <?php
 require __DIR__ . '/session.php';
-require __DIR__ . '/db.php';
+require_once __DIR__ . '/db.php';
 $cfg = require __DIR__ . '/config.php';
 
 if (isset($_GET['logout'])) { session_destroy(); header('Location: ' . ($_SERVER['PHP_SELF'] ?? 'admin.php')); exit; }
