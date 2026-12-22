@@ -88,6 +88,7 @@ if (isset($_GET['pdf'])) {
     exit;
 }
 $total = array_sum(array_column($rows, 'amount'));
+$paid = count(array_filter($rows, fn($r) => $r['status'] === 'paid'));
 $e = fn($s) => htmlspecialchars((string)$s);
 function signcell($r, $role, $csrf) {
     $nm = $r[$role . '_name'];
@@ -147,7 +148,7 @@ textarea{width:100%;min-height:300px;padding:14px;border:1px solid #d7dce7;borde
 <form method="post"><input type="hidden" name="action" value="save_rules"><input type="hidden" name="csrf" value="<?= $e($_SESSION['csrf']) ?>">
 <textarea name="rules" required maxlength="20000"><?= $e($rules) ?></textarea><div class="save-row"><button class="btn" type="submit">Save application rules</button></div></form>
 </section>
-<section class="panel" id="change-password"><h2>Change admin password</h2><p class="muted">Choose a new password with at least 8 characters.</p><?php if (!empty($passwordSaved)): ?><p class="notice good">Password changed.</p><?php endif; ?><?php if (!empty($passwordError)): ?><p class="notice bad"><?= $e($passwordError) ?></p><?php endif; ?>
+<section class="panel" id="change-password" style="display:none"><h2>Change admin password</h2><p class="muted">Choose a new password with at least 8 characters.</p><?php if (!empty($passwordSaved)): ?><p class="notice good">Password changed.</p><?php endif; ?><?php if (!empty($passwordError)): ?><p class="notice bad"><?= $e($passwordError) ?></p><?php endif; ?>
 <form method="post"><input type="hidden" name="action" value="change_password"><input type="hidden" name="csrf" value="<?= $e($_SESSION['csrf']) ?>"><div class="password-grid"><label>Current password<input type="password" name="current_password" required autocomplete="current-password"></label><label>New password<input type="password" name="new_password" minlength="8" required autocomplete="new-password"></label><label>Confirm new password<input type="password" name="confirm_password" minlength="8" required autocomplete="new-password"></label></div><div class="save-row"><button class="btn" type="submit">Update password</button></div></form></section>
 <section class="panel"><h2>Applicants</h2><p class="muted">Most recent applications appear first. Page refreshes every minute.</p>
 <form method="post" style="margin-bottom:10px"><input type="hidden" name="action" value="delete_unpaid"><input type="hidden" name="csrf" value="<?= $e($_SESSION['csrf']) ?>"><button class="btn secondary" type="submit" onclick="return confirm('Delete all unpaid applicants?')">Delete unpaid</button></form><div class="wrap"><table>
