@@ -53,6 +53,14 @@ if (($_POST['action'] ?? '') === 'delete_unpaid' && hash_equals($_SESSION['csrf'
     db()->exec("DELETE FROM applicants WHERE status <> 'paid'");
     header('Location: ' . ($_SERVER['PHP_SELF'] ?? 'admin.php')); exit;
 }
+// Delete one applicant
+if (($_POST['action'] ?? '') === 'delete_one' && hash_equals($_SESSION['csrf'], $_POST['csrf'] ?? '')) {
+    $id = (int)($_POST['id'] ?? 0);
+    if ($id > 0) {
+        db()->prepare('DELETE FROM applicants WHERE id=?')->execute([$id]);
+    }
+    header('Location: ' . ($_SERVER['PHP_SELF'] ?? 'admin.php')); exit;
+}
 if (($_POST['action'] ?? '') === 'signoff' && hash_equals($_SESSION['csrf'], $_POST['csrf'] ?? '')) {
     $role = $_POST['role'] ?? '';
     $nm = trim($_POST['signer'] ?? '');
@@ -158,7 +166,7 @@ textarea{width:100%;min-height:300px;padding:14px;border:1px solid #d7dce7;borde
 <form method="post"><input type="hidden" name="action" value="change_password"><input type="hidden" name="csrf" value="<?= $e($_SESSION['csrf']) ?>"><div class="password-grid"><label>Current password<input type="password" name="current_password" required autocomplete="current-password"></label><label>New password<input type="password" name="new_password" minlength="8" required autocomplete="new-password"></label><label>Confirm new password<input type="password" name="confirm_password" minlength="8" required autocomplete="new-password"></label></div><div class="save-row"><button class="btn" type="submit">Update password</button></div></form></section>
 <section class="panel"><h2>Applicants</h2><p class="muted">Most recent applications appear first. Page refreshes every minute.</p>
 <form method="post" style="margin-bottom:10px"><input type="hidden" name="action" value="delete_unpaid"><input type="hidden" name="csrf" value="<?= $e($_SESSION['csrf']) ?>"><button class="btn secondary" type="submit" onclick="return confirm('Delete all unpaid applicants?')">Delete unpaid</button></form><div class="table-responsive"><table>
-<tr><th>#</th><th>Name</th><th>Phone</th><th>Voice</th><th>Signature</th><th>Payment</th><th>Receipt</th><th>Elder in charge</th><th>Choir director</th><th>Applied</th></tr>
+<tr><th>#</th><th>Name</th><th>Phone</th><th>Voice</th><th>Signature</th><th>Payment</th><th>Receipt</th><th>Elder in charge</th><th>Choir director</th><th>Applied</th><th>Delete</th></tr>
 <?php foreach ($rows as $r): ?>
 <tr><td><?= $r['id'] ?></td><td><?= $e($r['name']) ?></td><td><?= $e($r['phone']) ?></td><td><?= $e($r['voice']) ?></td>
 <td><?php if ($r['signature']): ?><a href="sign.php?id=<?= $r['id'] ?>" target="_blank"><img class="sig" src="sign.php?id=<?= $r['id'] ?>" alt="signature"></a><?php endif; ?></td>
@@ -166,7 +174,8 @@ textarea{width:100%;min-height:300px;padding:14px;border:1px solid #d7dce7;borde
 <td><?= $e($r['receipt']) ?></td>
 <td><?= signcell($r, 'elder', $_SESSION['csrf']) ?></td>
 <td><?= signcell($r, 'director', $_SESSION['csrf']) ?></td>
-<td><?= $e($r['created_at']) ?></td></tr>
+<td><?= $e($r['created_at']) ?></td>
+<td><form method="post" style="margin:0"><input type="hidden" name="action" value="delete_one"><input type="hidden" name="csrf" value="<?= $e($_SESSION['csrf']) ?>"><input type="hidden" name="id" value="<?= $r['id'] ?>"><button class="btn secondary" type="submit" style="font-size:11px;padding:4px 8px" onclick="return confirm('Delete this applicant?')">Delete</button></form></td></tr>
 <?php endforeach; ?>
 </table></div></section>
 <script>
