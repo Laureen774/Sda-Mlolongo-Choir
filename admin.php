@@ -139,8 +139,7 @@ textarea{width:100%;min-height:300px;padding:14px;border:1px solid #d7dce7;borde
 .save-row{display:flex;justify-content:flex-end;margin-top:12px}
 @media(max-width:760px){.shell{padding:12px}.top{align-items:flex-start;flex-direction:column}.cards{grid-template-columns:repeat(2,1fr)}.password-grid{grid-template-columns:1fr}th,td{padding:8px;font-size:12px}}
 </style>
-<main class="shell"><header class="top"><div><h1>Mlolongo Central Choir</h1><p>Applications and payment overview</p></div><nav class="actions"><a class="btn secondary" href="?pdf=1">Download PDF</a><a class="btn secondary" href="#change-password"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8-8 2 2-2 2 2 2-2 2-2-2-3.2 3.2"/></svg>Change password</a><a class="btn" href="?logout=1">Log out</a></nav></header>
-<a href="?pdf=1">Download PDF</a> · <a href="?logout=1">Logout</a>
+<main class="shell"><header class="top"><div><h1>Mlolongo Central Choir</h1><p>Applications and payment overview</p></div><nav class="actions"><a class="btn secondary" href="?pdf=1">Download PDF</a><a class="btn secondary" href="#change-password" id="chgBtn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8-8 2 2-2 2 2 2-2 2-2-2-3.2 3.2"/></svg>Change password</a><a class="btn" href="?logout=1">Log out</a></nav></header>
 <section class="cards"><div class="card"><span>Total applicants</span><b><?= count($rows) ?></b></div><div class="card"><span>Paid</span><b><?= $paid ?></b></div><div class="card"><span>Unpaid</span><b><?= count($rows) - $paid ?></b></div><div class="card"><span>Collected</span><b>KES <?= number_format($total) ?></b></div></section>
 <section class="panel"><h2>Application rules</h2><p class="muted">These rules appear on the applicant form. Use numbered headings and blank lines to separate topics.</p><div class="rule-help">Tip: use headings like “1. Attendance”. Put meeting days on separate lines and uniform lists under “Ladies:” and “Men:”.</div>
 <?php if (!empty($rulesSaved)): ?><p style="color:#166534">Rules saved.</p><?php endif; ?>
@@ -162,4 +161,8 @@ textarea{width:100%;min-height:300px;padding:14px;border:1px solid #d7dce7;borde
 <td><?= signcell($r, 'director', $_SESSION['csrf']) ?></td>
 <td><?= $e($r['created_at']) ?></td></tr>
 <?php endforeach; ?>
-</table></div></section></main>
+</table></div></section>
+<script>
+const btn=document.getElementById('chgBtn'),panel=document.getElementById('change-password');
+btn.addEventListener('click',e=>{ e.preventDefault(); const hidden=panel.style.display==='none'; panel.style.display=hidden?'block':'none'; btn.textContent=hidden?'Hide':'Change password'; });
+</script></main>
