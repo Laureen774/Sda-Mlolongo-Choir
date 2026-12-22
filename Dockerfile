@@ -9,7 +9,7 @@ RUN apt-get update \
 
 WORKDIR /var/www/html
 COPY admin/ ./admin/
-COPY admin.php apply.html callback.php config.php daraja.php db.php index.html mailer.php rules.php session.php sign.php status.php submit.php ./
+COPY admin.php apply.html callback.php config.php daraja.php db.php index.html mailer.php rules.php session.php sign.php status.php submit.php choir.jpeg ./
 
 EXPOSE 10000
 CMD ["apache2-foreground"]
