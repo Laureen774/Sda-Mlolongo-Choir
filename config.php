@@ -10,6 +10,7 @@ $config = [
     'mail' => [
         'to' => $env('MAIL_TO', 'mlolongocentralchurchchoir@gmail.com,thesonofnyachula@gmail.com'),
         'from' => $env('MAIL_FROM', ''),
+        'api_key' => $env('RESEND_API_KEY', ''),
     ],
     'turso' => [
         'database_url' => $env('TURSO_DATABASE_URL', ''),
