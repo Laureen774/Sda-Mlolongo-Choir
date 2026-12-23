@@ -71,7 +71,7 @@ if (($_POST['action'] ?? '') === 'signoff' && hash_equals($_SESSION['csrf'], $_P
     header('Location: ' . ($_SERVER['PHP_SELF'] ?? 'admin.php')); exit;
 }
 
-$rows = db()->query('SELECT * FROM applicants ORDER BY id DESC')->fetchAll(PDO::FETCH_ASSOC);
+$rows = db()->query('SELECT * FROM applicants ORDER BY id ASC')->fetchAll(PDO::FETCH_ASSOC);
 $rules = db()->query('SELECT content FROM choir_rules WHERE id=1')->fetchColumn();
 
 if (isset($_GET['csv'])) {
@@ -165,8 +165,8 @@ textarea{width:100%;min-height:300px;padding:14px;border:1px solid #d7dce7;borde
 <section class="panel"><h2>Applicants</h2><p class="muted">Most recent applications appear first. Page refreshes every minute.</p>
 <form method="post" style="margin-bottom:10px"><input type="hidden" name="action" value="delete_unpaid"><input type="hidden" name="csrf" value="<?= $e($_SESSION['csrf']) ?>"><button class="btn secondary" type="submit" onclick="return confirm('Delete all unpaid applicants?')">Delete unpaid</button></form><div class="table-responsive"><table>
 <tr><th>#</th><th>Name</th><th>Phone</th><th>Voice</th><th>Signature</th><th>Payment</th><th>Receipt</th><th>Applied</th><th>Delete</th></tr>
-<?php foreach ($rows as $r): ?>
-<tr><td><?= $r['id'] ?></td><td><?= $e($r['name']) ?></td><td><?= $e($r['phone']) ?></td><td><?= $e($r['voice']) ?></td>
+<?php $n = 1; foreach ($rows as $r): ?>
+<tr><td><?= $n++ ?></td><td><?= $e($r['name']) ?></td><td><?= $e($r['phone']) ?></td><td><?= $e($r['voice']) ?></td>
 <td><?php if ($r['signature']): ?><a href="sign.php?id=<?= $r['id'] ?>" target="_blank"><img class="sig" src="sign.php?id=<?= $r['id'] ?>" alt="signature"></a><?php endif; ?></td>
 <td><span class="s <?= $e($r['status']) ?>"><?= $e($r['status']) ?></span></td>
 <td><?= $e($r['receipt']) ?></td>
