@@ -88,9 +88,12 @@ if (isset($_GET['pdf'])) {
     echo '<style>body{font-family:sans-serif;margin:20px}table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid #999;padding:6px}th{background:#173675;color:#fff}@media print{button{display:none}}</style>';
     echo '<script>window.onload=function(){window.print();}</script></head><body>';
     echo '<h2>Mlolongo Central Choir - Register</h2>';
+    echo '<p style="font-size:14px"><b>Applications and Payment Summary</b></p>';
+    echo '<p style="font-size:11px;color:#666">Total applicants: <?= count($rows) ?> &nbsp;·&nbsp; Paid: <?= count(array_filter($rows, fn($r) => $r["status"] === "paid")) ?> &nbsp;·&nbsp; Unpaid: <?= count($rows) - count(array_filter($rows, fn($r) => $r["status"] === "paid")) ?> &nbsp;·&nbsp; Collected: KES <?= number_format(array_sum(array_column($rows, 'amount'))) ?></p>';
     echo '<table><tr><th>#</th><th>Name</th><th>Phone</th><th>Voice</th><th>Status</th><th>Receipt</th><th>Amount</th><th>Applied</th></tr>';
+    $pn = 1;
     foreach ($rows as $r) {
-        echo '<tr><td>'.htmlspecialchars($r['id']).'</td><td>'.htmlspecialchars($r['name']).'</td><td>'.htmlspecialchars($r['phone']).'</td><td>'.htmlspecialchars($r['voice']).'</td><td>'.htmlspecialchars($r['status']).'</td><td>'.htmlspecialchars($r['receipt']).'</td><td>'.htmlspecialchars($r['amount']).'</td><td>'.htmlspecialchars($r['created_at']).'</td></tr>';
+        echo '<tr><td>'.$pn++.'</td><td>'.htmlspecialchars($r['name']).'</td><td>'.htmlspecialchars($r['phone']).'</td><td>'.htmlspecialchars($r['voice']).'</td><td>'.htmlspecialchars($r['status']).'</td><td>'.htmlspecialchars($r['receipt']).'</td><td>'.htmlspecialchars($r['amount']).'</td><td>'.htmlspecialchars($r['created_at']).'</td></tr>';
     }
     echo '</table>';
     echo '<h3 style="margin-top:40px">APPROVAL AND ACKNOWLEDGEMENT</h3>';
