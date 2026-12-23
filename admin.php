@@ -89,7 +89,9 @@ if (isset($_GET['pdf'])) {
     echo '<script>window.onload=function(){window.print();}</script></head><body>';
     echo '<h2>Mlolongo Central Choir - Register</h2>';
     echo '<p style="font-size:14px"><b>Applications and Payment Summary</b></p>';
-    echo '<p style="font-size:11px;color:#666">Total applicants: <?= count($rows) ?> &nbsp;·&nbsp; Paid: <?= count(array_filter($rows, fn($r) => $r["status"] === "paid")) ?> &nbsp;·&nbsp; Unpaid: <?= count($rows) - count(array_filter($rows, fn($r) => $r["status"] === "paid")) ?> &nbsp;·&nbsp; Collected: KES <?= number_format(array_sum(array_column($rows, 'amount'))) ?></p>';
+    $paidN = count(array_filter($rows, fn($r) => $r["status"] === "paid"));
+    $totAmt = array_sum(array_column($rows, "amount"));
+    echo '<p style="font-size:11px;color:#666">Total applicants: ' . count($rows) . ' &nbsp;·&nbsp; Paid: ' . $paidN . ' &nbsp;·&nbsp; Unpaid: ' . (count($rows) - $paidN) . ' &nbsp;·&nbsp; Collected: KES ' . number_format($totAmt) . '</p>';
     echo '<table><tr><th>#</th><th>Name</th><th>Phone</th><th>Voice</th><th>Status</th><th>Receipt</th><th>Amount</th><th>Applied</th></tr>';
     $pn = 1;
     foreach ($rows as $r) {
