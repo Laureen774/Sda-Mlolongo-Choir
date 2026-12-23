@@ -87,7 +87,7 @@ if (isset($_GET['pdf'])) {
     echo '<!doctype html><html><head><meta charset="utf-8"><title>Choir Register</title>';
     echo '<style>body{font-family:sans-serif;margin:20px}table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid #999;padding:6px}th{background:#173675;color:#fff}@media print{button{display:none}}</style>';
     echo '<script>window.onload=function(){window.print();}</script></head><body>';
-    echo '<h2>Mlolongo Central Choir - Register</h2>';
+    echo '<h2 style="text-align:center;font-size:22px">MLOLONGO CENTRAL CHURCH CHOIR</h2>';
     echo '<p style="font-size:14px"><b>Applications and Payment Summary</b></p>';
     $paidN = count(array_filter($rows, fn($r) => $r["status"] === "paid"));
     $totAmt = array_sum(array_column($rows, "amount"));
