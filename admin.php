@@ -93,12 +93,10 @@ if (isset($_GET['pdf'])) {
         echo '<tr><td>'.htmlspecialchars($r['id']).'</td><td>'.htmlspecialchars($r['name']).'</td><td>'.htmlspecialchars($r['phone']).'</td><td>'.htmlspecialchars($r['voice']).'</td><td>'.htmlspecialchars($r['status']).'</td><td>'.htmlspecialchars($r['receipt']).'</td><td>'.htmlspecialchars($r['amount']).'</td><td>'.htmlspecialchars($r['created_at']).'</td></tr>';
     }
     echo '</table>';
-    echo '<h3 style="margin-top:40px">Signatures</h3>';
-    echo '<table style="width:100%;border:none;margin-top:20px"><tr>';
-    echo '<td style="border:none;width:33%;padding-top:60px;border-top:1px solid #000"><small>Elder in charge</small></td>';
-    echo '<td style="border:none;width:33%;padding-top:60px;border-top:1px solid #000"><small>Choir director</small></td>';
-    echo '<td style="border:none;width:33%;padding-top:60px;border-top:1px solid #000"><small>Date</small></td>';
-    echo '</tr></table>';
+    echo '<h3 style="margin-top:40px">APPROVAL AND ACKNOWLEDGEMENT</h3>';
+    echo '<p style="margin:20px 0;font-size:12px">We/I hereby acknowledge the applications of the above members of the church choir 2027. Their proposed appointments are hereby recommended for further consideration and approval by the Church Board and subsequent ratification during the Church Business Meeting.</p>';
+    echo '<p style="margin:20px 0;font-size:12px"><b>1. Elder in Charge</b><br>Name: ..................................<br>Signature: ...................................<br>Date: .....................................&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Stamp: ....................</p>';
+    echo '<p style="margin:20px 0;font-size:12px"><b>2. Choir Director</b><br>Name: ....................................................<br>Signature: ..................................<br>Date: ......................................</p>';
     echo '</body></html>';
     exit;
 }
@@ -166,14 +164,12 @@ textarea{width:100%;min-height:300px;padding:14px;border:1px solid #d7dce7;borde
 <form method="post"><input type="hidden" name="action" value="change_password"><input type="hidden" name="csrf" value="<?= $e($_SESSION['csrf']) ?>"><div class="password-grid"><label>Current password<input type="password" name="current_password" required autocomplete="current-password"></label><label>New password<input type="password" name="new_password" minlength="8" required autocomplete="new-password"></label><label>Confirm new password<input type="password" name="confirm_password" minlength="8" required autocomplete="new-password"></label></div><div class="save-row"><button class="btn" type="submit">Update password</button></div></form></section>
 <section class="panel"><h2>Applicants</h2><p class="muted">Most recent applications appear first. Page refreshes every minute.</p>
 <form method="post" style="margin-bottom:10px"><input type="hidden" name="action" value="delete_unpaid"><input type="hidden" name="csrf" value="<?= $e($_SESSION['csrf']) ?>"><button class="btn secondary" type="submit" onclick="return confirm('Delete all unpaid applicants?')">Delete unpaid</button></form><div class="table-responsive"><table>
-<tr><th>#</th><th>Name</th><th>Phone</th><th>Voice</th><th>Signature</th><th>Payment</th><th>Receipt</th><th>Elder in charge</th><th>Choir director</th><th>Applied</th><th>Delete</th></tr>
+<tr><th>#</th><th>Name</th><th>Phone</th><th>Voice</th><th>Signature</th><th>Payment</th><th>Receipt</th><th>Applied</th><th>Delete</th></tr>
 <?php foreach ($rows as $r): ?>
 <tr><td><?= $r['id'] ?></td><td><?= $e($r['name']) ?></td><td><?= $e($r['phone']) ?></td><td><?= $e($r['voice']) ?></td>
 <td><?php if ($r['signature']): ?><a href="sign.php?id=<?= $r['id'] ?>" target="_blank"><img class="sig" src="sign.php?id=<?= $r['id'] ?>" alt="signature"></a><?php endif; ?></td>
 <td><span class="s <?= $e($r['status']) ?>"><?= $e($r['status']) ?></span></td>
 <td><?= $e($r['receipt']) ?></td>
-<td><?= signcell($r, 'elder', $_SESSION['csrf']) ?></td>
-<td><?= signcell($r, 'director', $_SESSION['csrf']) ?></td>
 <td><?= $e($r['created_at']) ?></td>
 <td><form method="post" style="margin:0"><input type="hidden" name="action" value="delete_one"><input type="hidden" name="csrf" value="<?= $e($_SESSION['csrf']) ?>"><input type="hidden" name="id" value="<?= $r['id'] ?>"><button class="btn secondary" type="submit" style="font-size:11px;padding:4px 8px" onclick="return confirm('Delete this applicant?')">Delete</button></form></td></tr>
 <?php endforeach; ?>
